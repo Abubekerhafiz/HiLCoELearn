@@ -213,8 +213,9 @@ a:focus-visible {
   justify-content: space-between;
   min-height: 75px;
   padding: 0 5%;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border-bottom: 1px solid #e5d8b8;
+  background: #f3ead5;
+  color: #29251d;
 }
 
 .breadcrumb {
@@ -254,56 +255,50 @@ a:focus-visible {
 
 .welcome-section {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 205px;
+  min-height: 195px;
   overflow: hidden;
-  padding: 35px 38px;
-  border-radius: 18px;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  padding: 38px 42px;
+  border: 1px solid #b89542;
+  border-radius: 20px;
+  color: #29251d;
+  background: linear-gradient(120deg, #d8bd78 0%, #c6a453 100%);
+  box-shadow: 0 8px 22px rgba(32, 28, 18, 0.10);
 }
 
 .welcome-section .eyebrow {
   color: var(--color-primary);
 }
 
+
 .welcome-section h1,
 .page-section h1 {
-  margin: 12px 0;
+  margin: 0;
   font-family: "Inter", sans-serif;
-  font-size: clamp(27px, 3vw, 36px);
+  font-size: clamp(28px, 3vw, 38px);
   font-weight: 800;
+  line-height: 1.2;
   letter-spacing: -1.4px;
 }
 
-.welcome-text {
-  max-width: 530px;
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 1.8;
-}
 
-.welcome-section .welcome-text {
-  max-width: 440px;
-  color: var(--color-text-secondary);
-}
 
 .welcome-decoration {
   position: relative;
   display: grid;
   place-items: center;
-  width: 150px;
-  height: 130px;
+  width: 145px;
+  height: 145px;
   flex-shrink: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 45% 55% 55% 45%;
-  background: var(--color-primary-light);
+  border: 1px solid rgba(41, 37, 29, 0.15);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
   transform: rotate(-12deg);
 }
+
 
 .welcome-decoration span {
   position: absolute;
@@ -804,11 +799,6 @@ a:focus-visible {
 
   .welcome-section h1 {
     font-size: 29px;
-  }
-
-  .welcome-section .welcome-text {
-    max-width: 340px;
-    font-size: 12px;
   }
 
   .welcome-decoration {

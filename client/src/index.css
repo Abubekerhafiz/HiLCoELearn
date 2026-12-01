@@ -76,7 +76,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: "Caveat", cursive !important;
+  font-family: "Caveat", cursive;
 }
 
 /* Use Inter for regular text */

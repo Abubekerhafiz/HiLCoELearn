@@ -296,9 +296,6 @@ function handleLogout() {
       <h1 className="font-['Manrope',sans-serif] text-base font-extrabold tracking-[-0.4px]">
         HilcoeLearn
       </h1>
-      <small className="mt-[3px] block text-xs text-[var(--color-text-secondary)]">
-        Learn together
-      </small>
     </span>
   </a>
 
@@ -336,15 +333,25 @@ function handleLogout() {
   </nav>
 
   <div className="mt-auto">
-    <div className="rounded-[13px] border border-[var(--color-border)] bg-[var(--color-sidebar-card)] p-[17px]">
-      <span className="mb-3 grid size-[30px] place-items-center rounded-[9px] bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-        ✦
-      </span>
+    <div className="rounded-2xl border border-[#393A2E] bg-[#20231F] p-[17px]">
+  <div className="mb-4 flex items-center justify-between">
+    <span className="grid size-10 place-items-center rounded-xl bg-[#393A2E] text-[#D7B66B]">
+      <HugeiconsIcon
+        icon={BookOpen01Icon}
+        size={21}
+        strokeWidth={1.8}
+      />
+    </span>
+  </div>
 
-      <p className="mt-[6px] text-[11px] leading-[1.7] text-[var(--color-text)]">
-        Share what you know. Discover what you need.
-      </p>
-    </div>
+  <h3 className="text-sm font-semibold leading-6 text-[#F5EBD7]">
+    Share what you know.
+  </h3>
+
+  <p className="mt-1 text-xs leading-5 text-[#C8C2B5]">
+    Discover what you need.
+  </p>
+</div>
 
    <div className="mt-[22px] flex items-center gap-[11px] border-t border-[var(--color-border)] px-[2px] pt-4">
   <div className="grid size-[37px] shrink-0 place-items-center rounded-full bg-[var(--color-primary-light)] font-bold text-[var(--color-primary)]">
@@ -354,9 +361,6 @@ function handleLogout() {
     <strong className="block text-xs">
   {user?.name || "Student"}
 </strong>
-    <small className="mt-1 block text-[10px] text-[var(--color-text-secondary)]">
-      HilcoeLearn member
-    </small>
    </div>
    </div>
    <button
@@ -417,12 +421,9 @@ function handleLogout() {
             <>
               <section className="welcome-section">
                 <div>
-                  <p className="eyebrow">YOUR STUDY SPACE</p>
-                  <h1>Make today count.</h1>
-                  <p className="welcome-text">
-                    Find your materials, organize your work, and keep moving
-                    forward.
-                  </p>
+                  <h1>
+                     Make today count, {user?.name?.split(" ")[0] || "Student"}.
+                  </h1>
                 </div>
 
                 <div className="welcome-decoration" aria-hidden="true">
@@ -444,14 +445,12 @@ function handleLogout() {
                   <span className="stat-icon purple-bg">▤</span>
                   <p>Study materials</p>
                   <strong>{resources.length}</strong>
-                  <small>Sample resources</small>
                 </article>
 
                 <article className="stat-card">
                   <span className="stat-icon green-bg">✓</span>
                   <p>Tasks completed</p>
                   <strong>{completedTasks}/{tasks.length}</strong>
-                  <small>Keep up the progress</small>
                 </article>
 
                 <article className="stat-card">
@@ -460,17 +459,14 @@ function handleLogout() {
                   <strong>
                     {new Set(resources.map((resource) => resource.course)).size}
                   </strong>
-                  <small>Across your materials</small>
                 </article>
               </section>
 
               <section className="content-section">
                 <div className="section-heading">
                   <div>
-                    <p className="eyebrow">YOUR LIBRARY</p>
                     <h2>Recently shared materials</h2>
                   </div>
-
                   <button
                     className="text-button"
                     onClick={() => setActivePage("Study Materials")}
@@ -491,7 +487,6 @@ function handleLogout() {
               <section className="content-section tasks-section">
                 <div className="section-heading">
                   <div>
-                    <p className="eyebrow">STAY ORGANIZED</p>
                     <h2>Your study tasks</h2>
                   </div>
                   <button
