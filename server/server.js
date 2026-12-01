@@ -6,6 +6,7 @@ const connectDB = require("./config/db");
 const userRoutes = require("./routes/userRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const studySessionRoutes = require("./routes/studySessionRoutes");
+const studyMaterialRoutes = require("./routes/studyMaterialRoutes");
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ app.use("/api/users", userRoutes);
 
 app.use("/api/tasks", taskRoutes);
 app.use("/api/study-sessions", studySessionRoutes);
+app.use("/api/study-materials", studyMaterialRoutes);
 
 connectDB();
 
