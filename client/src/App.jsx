@@ -8,6 +8,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import "./App.css";
 import Auth from "./Auth";
+import StudyMaterials from "./components/StudyMaterials";
 
 const resources = [
   {
@@ -508,24 +509,7 @@ function handleLogout() {
             </>
           )}
 
-          {activePage === "Study Materials" && (
-            <section className="content-section page-section">
-              <p className="eyebrow">LEARN FROM EACH OTHER</p>
-              <h1>Study materials</h1>
-              <p className="welcome-text">
-                Search lecture notes, presentations, and past exams.
-              </p>
-
-              <ResourceLibrary
-                resources={filteredResources}
-                search={search}
-                setSearch={setSearch}
-                activeCategory={activeCategory}
-                setActiveCategory={setActiveCategory}
-              />
-            </section>
-          )}
-
+          {activePage === "Study Materials" && <StudyMaterials />}
           {activePage === "My Tasks" && (
             <section className="content-section page-section">
               <p className="eyebrow">ONE STEP AT A TIME</p>
