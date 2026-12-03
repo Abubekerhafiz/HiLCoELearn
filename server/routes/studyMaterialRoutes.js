@@ -99,4 +99,41 @@ router.get("/", protect, async (req, res) => {
 });
 
 
+router.get("/:id/download", protect, async (req, res) => {
+    try {
+        // Find the material in MongoDB
+        const material = await StudyMaterial.findById(req.params.id);
+
+        if (!material) {
+            return res.status(404).json({
+                message: "Study material not found"
+            });
+        }
+
+        // Build the path to the uploaded file
+        const filePath = path.join(
+            __dirname,
+            "../uploads",
+            material.filename
+        );
+
+        // Check if the file exists
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).json({
+                message: "File not found on server"
+            });
+        }
+
+        // Send the file to the user
+        res.download(filePath, material.originalName);
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Failed to download study material",
+            error: error.message
+        });
+    }
+});
+
+
 module.exports = router;
