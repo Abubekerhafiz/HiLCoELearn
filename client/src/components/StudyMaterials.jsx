@@ -1,8 +1,20 @@
 
 import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon } from "@hugeicons/core-free-icons";
+import {
+  Download01Icon,
+  Pdf01Icon,
+  Ppt01Icon,
+  File01Icon,
+  FileImageIcon,
+} from "@hugeicons/core-free-icons";
 
+const materialIcons = {
+  PDF: Pdf01Icon,
+  PPT: Ppt01Icon,
+  Document: File01Icon,
+  Image: FileImageIcon,
+};
 function StudyMaterials() {
     const [showUploadForm, setShowUploadForm] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
@@ -230,7 +242,11 @@ function StudyMaterials() {
               <span className="file-type">
                 {material.category}
               </span>
-              <span className="file-symbol">▤</span>
+             <HugeiconsIcon
+                icon={materialIcons[material.category] || File01Icon}
+                size={38}
+                strokeWidth={1.6}
+                />
             </div>
 
             <div className="resource-details">

@@ -487,21 +487,25 @@ a:focus-visible {
 .resource-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 18px;
 }
 
 .resource-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+  background: var(--color-surface);
+  transition: transform var(--transition-fast),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-fast);
 }
 
 .resource-card:hover {
   transform: translateY(-3px);
+  border-color: var(--color-primary);
   box-shadow: var(--shadow-card);
 }
 
@@ -509,8 +513,11 @@ a:focus-visible {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 125px;
+  min-height: 95px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
+
 
 .file-illustration.purple,
 .file-illustration.blue,
@@ -520,24 +527,27 @@ a:focus-visible {
   color: var(--color-primary);
 }
 .file-symbol {
-  font-size: 52px;
-  opacity: 0.8;
+  font-size: 38px;
+  opacity: 0.85;
 }
 
 .file-type {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 5px 7px;
+  top: 10px;
+  left: 10px;
+  padding: 5px 8px;
   border-radius: 5px;
   background: var(--color-surface);
   color: var(--color-text-secondary);
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .resource-details {
-  padding: 14px;
+   display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 16px;
 }
 
 .course-code {
@@ -548,28 +558,29 @@ a:focus-visible {
 }
 
 .resource-details h3 {
-  min-height: 40px;
   margin: 8px 0 5px;
-  font-family: "Inter", sans-serif;
-  font-size: 12px;
-  line-height: 1.65;
+  color: var(--color-text);
+  font-size: 15px;
+   font-weight: 650;
+  line-height: 1.45;
 }
 
 .resource-details > p {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .resource-meta {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 15px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .demo-notice {
@@ -742,14 +753,16 @@ a:focus-visible {
 .download-button {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 7px;
-  padding: 6px 0;
+  margin-top: 12px;
+  padding: 5px 0;
   border: none;
   background: transparent;
   color: var(--color-primary);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   transition: opacity 0.2s ease;
 }
@@ -767,7 +780,8 @@ a:focus-visible {
 }
 
 .upload-material-button {
-  padding: 11px 18px;
+   display: block;
+  padding: 11px 20px;
   border: none;
   border-radius: 8px;
   background: var(--color-primary);
@@ -777,55 +791,80 @@ a:focus-visible {
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.2s ease;
+   margin-left: auto;
+  margin-top: 16px;
 }
 
 .upload-material-button:hover {
   opacity: 0.85;
 }
 .upload-material-form {
-  padding: 24px;
-  margin-bottom: 28px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--card-bg);
+  max-width: 850px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .upload-material-form h2 {
   margin: 0 0 6px;
+  color: var(--color-text);
   font-size: 20px;
+  font-weight: 700;
 }
 
 .upload-material-form > p {
-  margin-bottom: 22px;
-  color: var(--text-secondary);
+  margin-bottom: 18px;
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 
 .upload-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .form-group label {
-  font-size: 14px;
+  color: var(--color-text);
+  font-size: 13px;
   font-weight: 600;
 }
 
-.form-group input {
+.upload-material-form .form-group input {
   width: 100%;
-  padding: 11px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font: inherit;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-input-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.upload-material-form .form-group input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.upload-material-form .form-group input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(152, 115, 35, 0.12);
+}
+
+.upload-material-form .form-group input[type="file"] {
+  padding: 9px;
+  cursor: pointer;
 }
 
 .form-group.full-width {
@@ -833,8 +872,26 @@ a:focus-visible {
 }
 
 .form-group small {
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 12px;
+}
+
+.upload-material-form input[type="file"]::file-selector-button {
+  padding: 8px 13px;
+  margin-right: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.upload-material-form input[type="file"]::file-selector-button:hover {
+  background: var(--color-sidebar-hover);
 }
 
 @media (max-width: 600px) {
@@ -849,6 +906,20 @@ a:focus-visible {
 }
 
 @media (max-width: 1100px) {
+   .resource-grid {
+     grid-template-columns: 1fr;
+  }
+  .upload-material-form {
+    padding: 16px;
+  }
+
+  .upload-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group.full-width {
+    grid-column: auto;
+  }
   .sidebar {
     width: 220px;
     padding-right: 15px;
@@ -864,9 +935,6 @@ a:focus-visible {
     padding-left: 4%;
   }
 
-  .resource-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 760px) {
