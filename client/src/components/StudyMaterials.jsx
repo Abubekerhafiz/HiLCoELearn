@@ -111,6 +111,9 @@ function StudyMaterials() {
   const [materials, setMaterials] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [sortOrder, setSortOrder] = useState("newest");
 
   useEffect(() => {
     async function fetchMaterials() {
@@ -143,6 +146,37 @@ function StudyMaterials() {
     fetchMaterials();
   }, []);
 
+const filteredMaterials = materials
+  .filter((material) => {
+    const search = searchTerm.toLowerCase();
+
+    const matchesSearch =
+      material.title.toLowerCase().includes(search) ||
+      material.course.toLowerCase().includes(search) ||
+      material.courseCode.toLowerCase().includes(search);
+
+    const matchesCategory =
+      selectedCategory === "All" ||
+      material.category === selectedCategory;
+
+    return matchesSearch && matchesCategory;
+  })
+  .sort((a, b) => {
+    if (sortOrder === "newest") {
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    }
+
+    if (sortOrder === "oldest") {
+      return new Date(a.createdAt) - new Date(b.createdAt);
+    }
+
+    if (sortOrder === "title") {
+      return a.title.localeCompare(b.title);
+    }
+
+    return 0;
+  });
+
   if (isLoading) {
     return <p>Loading study materials...</p>;
   }
@@ -170,6 +204,40 @@ function StudyMaterials() {
   {showUploadForm ? "Cancel upload" : "+ Upload material"}
 </button>
     </div>
+    <div className="materials-toolbar">
+  <input
+    type="text"
+    className="materials-search"
+    placeholder="Search by title, course, or course code..."
+    value={searchTerm}
+    onChange={(event) => setSearchTerm(event.target.value)}
+  />
+
+   <select
+    className="materials-filter"
+    value={selectedCategory}
+    onChange={(event) => setSelectedCategory(event.target.value)}
+   >
+    <option value="All">All file types</option>
+    <option value="PDF">PDF</option>
+    <option value="PPT">PowerPoint</option>
+    <option value="Document">Documents</option>
+    <option value="Image">Images</option>
+    </select>
+
+   <select
+    className="materials-sort"
+    value={sortOrder}
+    onChange={(event) => setSortOrder(event.target.value)}
+   >
+    <option value="newest">Newest</option>
+    <option value="oldest">Oldest</option>
+    <option value="title">Title</option>
+    </select>
+  </div>
+  <p className="materials-count">
+  Showing {filteredMaterials.length} of {materials.length} materials
+</p>
     {showUploadForm && (
   <form className="upload-material-form" onSubmit={handleUpload}>
     <h2>Share study material</h2>
@@ -236,7 +304,7 @@ function StudyMaterials() {
     )}
 
       <div className="resource-grid">
-        {materials.map((material) => (
+        {filteredMaterials.map((material) => (
           <article className="resource-card" key={material._id}>
             <div className="file-illustration">
               <span className="file-type">
@@ -274,12 +342,30 @@ function StudyMaterials() {
         ))}
       </div>
 
-      {materials.length === 0 && (
-        <div className="empty-state">
-          <h3>No study materials yet</h3>
-          <p>Be the first to share a study material.</p>
-        </div>
-      )}
+     {filteredMaterials.length === 0 && (
+  <div className="empty-state">
+    {materials.length === 0 ? (
+      <>
+        <h3>No study materials yet</h3>
+        <p>Be the first to share a study material.</p>
+      </>
+    ) : (
+      <>
+        <h3>No matching materials found</h3>
+        <p>Try another search term or select a different file type.</p>
+        <button
+          className="download-button"
+          onClick={() => {
+            setSearchTerm("");
+            setSelectedCategory("All");
+          }}
+        >
+          Clear filters
+        </button>
+      </>
+    )}
+  </div>
+ )}
     </section>
   );
 }
