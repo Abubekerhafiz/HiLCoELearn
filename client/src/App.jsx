@@ -71,9 +71,12 @@ function App() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [newDescription, setNewDescription] = useState("");
+  const [newDueDate, setNewDueDate] = useState("");
   const [theme, setTheme] = useState(() => {
   const savedTheme = localStorage.getItem("hilcoelearn-theme");
- return savedTheme || "light";
+  return savedTheme || "light";
   });
 
 useEffect(() => {
@@ -260,6 +263,8 @@ async function deleteTask(taskId) {
       },
       body: JSON.stringify({
         title: newTask.trim(),
+        description: newDescription.trim(),
+        dueDate: newDueDate || null,
       }),
     });
 
@@ -272,6 +277,8 @@ async function deleteTask(taskId) {
     const formattedTask = {
       id: data.task._id,
       title: data.task.title,
+      description: data.task.description,
+      dueDate: data.task.dueDate,
       done: data.task.completed,
     };
 
@@ -281,6 +288,9 @@ async function deleteTask(taskId) {
     ]);
 
     setNewTask("");
+    setNewDescription("");
+    setNewDueDate("");
+    setShowTaskForm(false);
 
   } catch (error) {
     console.error("Error adding task:", error);
@@ -628,6 +638,12 @@ function handleLogout() {
                   setNewTask={setNewTask}
                   addTask={addTask}
                   toggleTask={toggleTask}
+                  newDescription={newDescription}
+                 setNewDescription={setNewDescription}
+                 newDueDate={newDueDate}
+                 setNewDueDate={setNewDueDate}
+                 showTaskForm={showTaskForm}
+                 setShowTaskForm={setShowTaskForm}
                 />
               </section>
             </>
@@ -646,6 +662,12 @@ function handleLogout() {
                 tasks={tasks}
                 newTask={newTask}
                 setNewTask={setNewTask}
+                newDescription={newDescription}
+                setNewDescription={setNewDescription}
+                newDueDate={newDueDate}
+                setNewDueDate={setNewDueDate}
+                showTaskForm={showTaskForm}
+                setShowTaskForm={setShowTaskForm}
                 addTask={addTask}
                 toggleTask={toggleTask}
                 deleteTask={deleteTask}
@@ -739,6 +761,12 @@ function TaskList({
   tasks,
   newTask,
   setNewTask,
+  newDescription,
+  setNewDescription,
+  newDueDate,
+  setNewDueDate,
+  showTaskForm,
+  setShowTaskForm,
   addTask,
   toggleTask,
   deleteTask,
@@ -746,15 +774,66 @@ function TaskList({
   return (
     <div className="task-panel">
       <form className="add-task-form" onSubmit={addTask}>
-        <input
-          type="text"
-          placeholder="Add a study task..."
-          value={newTask}
-          onChange={(event) => setNewTask(event.target.value)}
-          aria-label="New study task"
-        />
-        <button type="submit">+ Add task</button>
-      </form>
+{!showTaskForm ? (
+  <button
+    type="button"
+    className="show-task-form-button"
+    onClick={() => setShowTaskForm(true)}
+  >
+    + Add a task
+  </button>
+) : (
+  <div className="task-modal-overlay">
+    <form className="task-create-form" onSubmit={addTask}>
+      <div className="task-form-header">
+        <h3>New task</h3>
+
+        <button
+          type="button"
+          onClick={() => setShowTaskForm(false)}
+          aria-label="Close form"
+        >
+          ×
+        </button>
+      </div>
+
+      <input
+        type="text"
+        placeholder="Task title"
+        value={newTask}
+        onChange={(event) => setNewTask(event.target.value)}
+        required
+      />
+
+      <textarea
+        placeholder="Description (optional)"
+        value={newDescription}
+        onChange={(event) => setNewDescription(event.target.value)}
+        rows="3"
+      />
+
+      <label className="task-date-label">Due date</label>
+
+      <input
+        type="date"
+        value={newDueDate}
+        onChange={(event) => setNewDueDate(event.target.value)}
+      />
+
+      <div className="task-form-actions">
+        <button
+          type="button"
+          onClick={() => setShowTaskForm(false)}
+        >
+          Cancel
+        </button>
+
+        <button type="submit">Save task</button>
+      </div>
+    </form>
+  </div>
+)}
+   </form>
 
       <div className="task-list">
         {tasks.map((task) => (
