@@ -69,7 +69,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState( () => window.innerWidth >= 768);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [theme, setTheme] = useState(() => {
   const savedTheme = localStorage.getItem("hilcoelearn-theme");
@@ -122,6 +122,40 @@ useEffect(() => {
   checkAuth();
 }, []);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    async function fetchTasks() {
+     try {
+      const token = localStorage.getItem("hilcoelearn-token");
+
+      const response = await fetch("http://localhost:5000/api/tasks", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch tasks");
+      }
+
+      const data = await response.json();
+
+      const formattedTasks = data.tasks.map((task) => ({
+        id: task._id,
+        title: task.title,
+        done: task.completed,
+      }));
+
+      setTasks(formattedTasks);
+
+     } catch (error) {
+      console.error("Error fetching tasks:", error);
+     }
+   }
+
+   fetchTasks();
+ }, [isAuthenticated]);
   const filteredResources = useMemo(() => {
     const query = search.toLowerCase().trim();
 
@@ -139,30 +173,120 @@ useEffect(() => {
     });
   }, [search, activeCategory]);
 
-  function toggleTask(taskId) {
+  async function toggleTask(taskId) {
+  const selectedTask = tasks.find((task) => task.id === taskId);
+
+  if (!selectedTask) return;
+
+  try {
+    const token = localStorage.getItem("hilcoelearn-token");
+
+    const response = await fetch(
+      `http://localhost:5000/api/tasks/${taskId}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          completed: !selectedTask.done,
+        }),
+      }
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to update task");
+    }
+
     setTasks((currentTasks) =>
       currentTasks.map((task) =>
-        task.id === taskId ? { ...task, done: !task.done } : task
+        task.id === taskId
+          ? { ...task, done: data.task.completed }
+          : task
       )
     );
+
+  } catch (error) {
+    console.error("Error updating task:", error);
+    alert(error.message);
   }
+}
 
-  function addTask(event) {
-    event.preventDefault();
+async function deleteTask(taskId) {
+  try {
+    const token = localStorage.getItem("hilcoelearn-token");
 
-    if (!newTask.trim()) return;
+    const response = await fetch(
+      `http://localhost:5000/api/tasks/${taskId}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to delete task");
+    }
+
+    setTasks((currentTasks) =>
+      currentTasks.filter((task) => task.id !== taskId)
+    );
+
+  } catch (error) {
+    console.error("Error deleting task:", error);
+    alert(error.message);
+  }
+}
+
+ async function addTask(event) {
+  event.preventDefault();
+
+  if (!newTask.trim()) return;
+
+  try {
+    const token = localStorage.getItem("hilcoelearn-token");
+
+    const response = await fetch("http://localhost:5000/api/tasks", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: newTask.trim(),
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to add task");
+    }
+
+    const formattedTask = {
+      id: data.task._id,
+      title: data.task.title,
+      done: data.task.completed,
+    };
 
     setTasks((currentTasks) => [
+      formattedTask,
       ...currentTasks,
-      {
-        id: Date.now(),
-        title: newTask.trim(),
-        done: false,
-      },
     ]);
 
     setNewTask("");
+
+  } catch (error) {
+    console.error("Error adding task:", error);
+    alert(error.message);
   }
+}
 
   const completedTasks = tasks.filter((task) => task.done).length;
   if (isCheckingAuth) {
@@ -524,6 +648,7 @@ function handleLogout() {
                 setNewTask={setNewTask}
                 addTask={addTask}
                 toggleTask={toggleTask}
+                deleteTask={deleteTask}
               />
             </section>
           )}
@@ -616,6 +741,7 @@ function TaskList({
   setNewTask,
   addTask,
   toggleTask,
+  deleteTask,
 }) {
   return (
     <div className="task-panel">
@@ -632,19 +758,32 @@ function TaskList({
 
       <div className="task-list">
         {tasks.map((task) => (
-          <label className="task-row" key={task.id}>
-            <input
-              type="checkbox"
-              checked={task.done}
-              onChange={() => toggleTask(task.id)}
-            />
-            <span className={task.done ? "task-done" : ""}>
-              {task.title}
-            </span>
-            <span className="task-status">
-              {task.done ? "Completed" : "To do"}
-            </span>
-          </label>
+    <div className="task-row" key={task.id}>
+     <label className="task-checkbox">
+    <input
+      type="checkbox"
+      checked={task.done}
+      onChange={() => toggleTask(task.id)}
+    />
+
+    <span className={task.done ? "task-done" : ""}>
+      {task.title}
+    </span>
+   </label>
+
+    <span className="task-status">
+     {task.done ? "Completed" : "To do"}
+    </span>
+
+  <button
+    type="button"
+    className="delete-task-button"
+    onClick={() => deleteTask(task.id)}
+    aria-label={`Delete ${task.title}`}
+  >
+      Delete
+     </button>
+  </div>
         ))}
       </div>
 

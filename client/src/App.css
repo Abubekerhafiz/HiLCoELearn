@@ -941,6 +941,31 @@ a:focus-visible {
   color: var(--color-text-secondary);
   font-size: 12px;
 }
+.delete-task-button {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.delete-task-button:hover {
+  color: #d14b4b;
+  background: rgba(209, 75, 75, 0.08);
+}
+
+.task-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
 
 
 @media (max-width: 600px) {
