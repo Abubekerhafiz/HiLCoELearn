@@ -74,6 +74,7 @@ function App() {
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [newDescription, setNewDescription] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
+  const [editingTaskId, setEditingTaskId] = useState(null);
   const [theme, setTheme] = useState(() => {
   const savedTheme = localStorage.getItem("hilcoelearn-theme");
   return savedTheme || "light";
@@ -248,8 +249,19 @@ async function deleteTask(taskId) {
     alert(error.message);
   }
 }
+function startEditTask(task) {
+  setNewTask(task.title);
+  setNewDescription(task.description || "");
+  setNewDueDate(
+    task.dueDate ? task.dueDate.slice(0, 10) : ""
+  );
 
- async function addTask(event) {
+  setEditingTaskId(task.id);
+  setShowTaskForm(true);
+}
+
+ 
+async function addTask(event) {
   event.preventDefault();
 
   if (!newTask.trim()) return;
@@ -257,8 +269,14 @@ async function deleteTask(taskId) {
   try {
     const token = localStorage.getItem("hilcoelearn-token");
 
-    const response = await fetch("http://localhost:5000/api/tasks", {
-      method: "POST",
+    const isEditing = editingTaskId !== null;
+
+    const url = isEditing
+      ? `http://localhost:5000/api/tasks/${editingTaskId}`
+      : "http://localhost:5000/api/tasks";
+
+    const response = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
@@ -273,32 +291,46 @@ async function deleteTask(taskId) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || "Failed to add task");
+      throw new Error(
+        data.message || "Failed to save task"
+      );
     }
 
     const formattedTask = {
       id: data.task._id,
       title: data.task.title,
-      description: data.task.description,
-      dueDate: data.task.dueDate,
+      description: data.task.description || "",
+      dueDate: data.task.dueDate || "",
       done: data.task.completed,
     };
 
-    setTasks((currentTasks) => [
-      formattedTask,
-      ...currentTasks,
-    ]);
+    if (isEditing) {
+      setTasks((currentTasks) =>
+        currentTasks.map((task) =>
+          task.id === editingTaskId
+            ? formattedTask
+            : task
+        )
+      );
+    } else {
+      setTasks((currentTasks) => [
+        formattedTask,
+        ...currentTasks,
+      ]);
+    }
 
     setNewTask("");
     setNewDescription("");
     setNewDueDate("");
+    setEditingTaskId(null);
     setShowTaskForm(false);
 
   } catch (error) {
-    console.error("Error adding task:", error);
+    console.error("Error saving task:", error);
     alert(error.message);
   }
 }
+
 
   const completedTasks = tasks.filter((task) => task.done).length;
   if (isCheckingAuth) {
@@ -646,6 +678,8 @@ function handleLogout() {
                  setNewDueDate={setNewDueDate}
                  showTaskForm={showTaskForm}
                  setShowTaskForm={setShowTaskForm}
+                 startEditTask={startEditTask}
+                 editingTaskId={editingTaskId}
                 />
               </section>
             </>
@@ -673,6 +707,8 @@ function handleLogout() {
                 addTask={addTask}
                 toggleTask={toggleTask}
                 deleteTask={deleteTask}
+                startEditTask={startEditTask}
+                editingTaskId={editingTaskId}
               />
             </section>
           )}
@@ -772,6 +808,8 @@ function TaskList({
   addTask,
   toggleTask,
   deleteTask,
+  startEditTask,
+  editingTaskId,
 }) {
   return (
     <div className="task-panel">
@@ -788,7 +826,7 @@ function TaskList({
   <div className="task-modal-overlay">
     <form className="task-create-form" onSubmit={addTask}>
       <div className="task-form-header">
-        <h3>New task</h3>
+        <h3>{editingTaskId ? "Edit task" : "New task"}</h3>
 
         <button
           type="button"
@@ -831,7 +869,9 @@ function TaskList({
           Cancel
         </button>
 
-        <button type="submit">Save task</button>
+        <button type="submit">
+              {editingTaskId ? "Update task" : "Save task"}
+        </button>
       </div>
     </form>
   </div>
@@ -867,7 +907,14 @@ function TaskList({
     <span className="task-status">
      {task.done ? "Completed" : "To do"}
     </span>
-
+   
+   <button
+   type="button"
+   className="edit-task-button"
+   onClick={() => startEditTask(task)}
+   >
+    Edit
+  </button>
   <button
     type="button"
     className="delete-task-button"
