@@ -147,8 +147,10 @@ useEffect(() => {
       const formattedTasks = data.tasks.map((task) => ({
         id: task._id,
         title: task.title,
+        description: task.description || "",
+        dueDate: task.dueDate || "",
         done: task.completed,
-      }));
+        }));
 
       setTasks(formattedTasks);
 
@@ -773,7 +775,7 @@ function TaskList({
 }) {
   return (
     <div className="task-panel">
-      <form className="add-task-form" onSubmit={addTask}>
+      <div className="add-task-form">
 {!showTaskForm ? (
   <button
     type="button"
@@ -814,11 +816,12 @@ function TaskList({
 
       <label className="task-date-label">Due date</label>
 
-      <input
-        type="date"
-        value={newDueDate}
-        onChange={(event) => setNewDueDate(event.target.value)}
-      />
+     <input
+         type="date"
+         value={newDueDate}
+         min={new Date().toLocaleDateString("en-CA")}
+         onChange={(event) => setNewDueDate(event.target.value)}
+         />
 
       <div className="task-form-actions">
         <button
@@ -833,8 +836,7 @@ function TaskList({
     </form>
   </div>
 )}
-   </form>
-
+</div>
       <div className="task-list">
         {tasks.map((task) => (
     <div className="task-row" key={task.id}>
@@ -845,9 +847,21 @@ function TaskList({
       onChange={() => toggleTask(task.id)}
     />
 
-    <span className={task.done ? "task-done" : ""}>
-      {task.title}
-    </span>
+    <div className="task-details">
+   <span className={task.done ? "task-done" : ""}>
+     {task.title}
+   </span>
+
+     {task.description && (
+      <p className="task-description">{task.description}</p>
+    )}
+
+  {task.dueDate && (
+    <p className="task-due-date">
+      Due: {new Date(task.dueDate).toLocaleDateString()}
+    </p>
+     )}
+  </div>
    </label>
 
     <span className="task-status">
