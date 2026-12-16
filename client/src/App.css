@@ -599,8 +599,9 @@ a:focus-visible {
 
 .add-task-form {
   display: flex;
-  gap: 10px;
-  margin-bottom: 13px;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 18px;
 }
 
 .add-task-form input {
@@ -1229,13 +1230,350 @@ a:focus-visible {
   background: var(--color-primary-light);
   color: var(--color-primary);
 }
+.task-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.task-filters button {
+  padding: 8px 15px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.task-filters button:hover {
+  background: var(--color-sidebar-hover);
+  color: var(--color-text);
+}
+
+.task-filters button.active {
+  border-color: var(--color-border);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Task panel */
+.task-panel {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.025);
+}
+
+/* Add task button */
+.show-task-form-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-width: 150px;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 9px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.show-task-form-button:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  transform: translateY(-1px);
+}
+
+/* Add task section */
+.add-task-form {
+  margin-bottom: 18px;
+}
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 10px;
+  min-height: 85px;
+  border-bottom: 1px solid var(--color-border);
+  transition: background 0.2s ease;
+}
+
+.task-row:last-child {
+  border-bottom: none;
+}
+
+.task-row:hover {
+  background: var(--color-sidebar-hover);
+}
+
+.task-status {
+  flex: 0 0 90px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.delete-task-button {
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.delete-task-button:hover {
+  color: #d9534f;
+  background: rgba(217, 83, 79, 0.08);
+}
+
+/* ==============================
+   STUDY SESSIONS PAGE
+============================== */
+
+.study-sessions-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.study-sessions-header h1 {
+  margin: 0 0 8px;
+  color: var(--color-text);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.study-sessions-header p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+/* Session form */
+
+.study-form-section {
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.study-form-section h2,
+.study-session-list-section h2 {
+  margin: 0 0 18px;
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.study-session-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.study-session-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-input-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.study-session-form input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.study-session-form input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(152, 115, 35, 0.10);
+}
+
+.save-session-button {
+  width: fit-content;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.save-session-button:hover {
+  background: var(--color-primary-hover);
+  transform: translateY(-1px);
+}
+
+.save-session-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.study-form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #d9534f;
+  font-size: 12px;
+}
+
+/* Statistics */
+
+.study-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.study-stat-card {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.study-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.04);
+}
+
+.study-stat-card h3 {
+  margin: 0 0 12px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.study-stat-card p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+/* Session list */
+
+.study-session-list-section {
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.study-session-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.study-session-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 17px 10px;
+  border-bottom: 1px solid var(--color-border);
+  transition: background 0.2s ease;
+}
+
+.study-session-card:last-child {
+  border-bottom: none;
+}
+
+.study-session-card:hover {
+  background: var(--color-sidebar-hover);
+}
+
+.study-session-info h3 {
+  margin: 0 0 5px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.study-session-info p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.study-session-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.empty-study-sessions {
+  margin: 0;
+  padding: 25px 10px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+
 @media (max-width: 480px) {
+  .task-filters {
+    flex-wrap: wrap;
+  }
   .task-create-form {
     padding: 20px;
   }
 }
 
 @media (max-width: 600px) {
+    .study-session-form {
+    grid-template-columns: 1fr;
+  }
+
+  .study-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .study-session-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .study-session-meta {
+    align-items: flex-start;
+  }
   .upload-form-grid {
     grid-template-columns: 1fr;
   }

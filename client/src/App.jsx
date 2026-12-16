@@ -9,7 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import "./App.css";
 import Auth from "./Auth";
 import StudyMaterials from "./components/StudyMaterials";
-
+import StudySessions from "./components/StudySessions";
 const resources = [
   {
     id: 1,
@@ -477,6 +477,7 @@ function handleLogout() {
       ["Dashboard", Home01Icon],
       ["Study Materials", BookOpen01Icon],
       ["My Tasks", Task01Icon],
+      ["Study Sessions", Task01Icon],
     ].map(([page, icon]) => (
       <button
         key={page}
@@ -686,6 +687,7 @@ function handleLogout() {
           )}
 
           {activePage === "Study Materials" && <StudyMaterials />}
+          {activePage === "Study Sessions" && <StudySessions />}
           {activePage === "My Tasks" && (
             <section className="content-section page-section">
               <p className="eyebrow">ONE STEP AT A TIME</p>
@@ -811,6 +813,14 @@ function TaskList({
   startEditTask,
   editingTaskId,
 }) {
+     const [taskFilter, setTaskFilter] = useState("All");
+
+    const filteredTasks = tasks.filter((task) => {
+  if (taskFilter === "To do") return !task.done;
+  if (taskFilter === "Completed") return task.done;
+
+  return true;
+     });
   return (
     <div className="task-panel">
       <div className="add-task-form">
@@ -877,8 +887,20 @@ function TaskList({
   </div>
 )}
 </div>
+      <div className="task-filters">
+   {["All", "To do", "Completed"].map((filter) => (
+    <button
+      key={filter}
+      type="button"
+      className={taskFilter === filter ? "active" : ""}
+      onClick={() => setTaskFilter(filter)}
+    >
+      {filter}
+    </button>
+     ))}
+    </div>
       <div className="task-list">
-        {tasks.map((task) => (
+        {filteredTasks.map((task) => (
     <div className="task-row" key={task.id}>
      <label className="task-checkbox">
     <input
@@ -927,7 +949,7 @@ function TaskList({
         ))}
       </div>
 
-      {tasks.length === 0 && (
+      {filteredTasks.length === 0 && (
         <p className="empty-tasks">No tasks yet. Add your first study task!</p>
       )}
     </div>
