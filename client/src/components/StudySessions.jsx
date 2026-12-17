@@ -12,6 +12,8 @@ function StudySessions() {
   const [topic, setTopic] = useState("");
   const [duration, setDuration] = useState("");
   const [date, setDate] = useState("");
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(null);
 
   const totalMinutes = sessions.reduce(
     (total, session) => total + Number(session.duration),
@@ -59,54 +61,139 @@ function StudySessions() {
     fetchSessions();
   }, []);
 
-  // Create a new study session
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setFormError("");
-    setIsSaving(true);
+// Start editing a study session
+function handleEdit(session) {
+  setEditingSessionId(session._id);
+  setSubject(session.subject);
+  setTopic(session.topic);
+  setDuration(String(session.duration));
 
-    try {
-      const token = localStorage.getItem("hilcoelearn-token");
+  const sessionDate = new Date(session.date);
+  const formattedDate = new Date(
+    sessionDate.getTime() - sessionDate.getTimezoneOffset() * 60000
+  )
+    .toISOString()
+    .split("T")[0];
 
-      const response = await fetch(
-        "http://localhost:5000/api/study-sessions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            subject,
-            topic,
-            duration: Number(duration),
-            date,
-          }),
-        }
-      );
+  setDate(formattedDate);
+  setFormError("");
+}
+// Delete a study session
+async function handleDelete(sessionId) {
+  const confirmDelete = window.confirm(
+    "Are you sure you want to delete this study session?"
+  );
 
-      const data = await response.json();
+  if (!confirmDelete) return;
 
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to save study session");
+  setIsDeleting(sessionId);
+
+  try {
+    const token = localStorage.getItem("hilcoelearn-token");
+
+    const response = await fetch(
+      `http://localhost:5000/api/study-sessions/${sessionId}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       }
+    );
 
-      setSessions((previousSessions) => [
-        data.studySession,
-        ...previousSessions,
-      ]);
+    const data = await response.json();
 
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to delete study session");
+    }
+
+    setSessions((previousSessions) =>
+      previousSessions.filter((session) => session._id !== sessionId)
+    );
+
+    if (editingSessionId === sessionId) {
+      setEditingSessionId(null);
       setSubject("");
       setTopic("");
       setDuration("");
       setDate("");
-    } catch (error) {
-      console.error("Error saving session:", error);
-      setFormError(error.message);
-    } finally {
-      setIsSaving(false);
     }
+  } catch (error) {
+    console.error("Error deleting session:", error);
+    setFormError(error.message);
+  } finally {
+    setIsDeleting(null);
   }
+}
+
+  // Create a new study session
+  // Create or update a study session
+async function handleSubmit(event) {
+  event.preventDefault();
+  setFormError("");
+  setIsSaving(true);
+
+  try {
+    const token = localStorage.getItem("hilcoelearn-token");
+
+    const isEditing = Boolean(editingSessionId);
+
+    const response = await fetch(
+      isEditing
+        ? `http://localhost:5000/api/study-sessions/${editingSessionId}`
+        : "http://localhost:5000/api/study-sessions",
+      {
+        method: isEditing ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          subject,
+          topic,
+          duration: Number(duration),
+          date,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Failed to save study session"
+      );
+    }
+
+    if (isEditing) {
+      setSessions((previousSessions) =>
+        previousSessions.map((session) =>
+          session._id === editingSessionId
+            ? data.studySession
+            : session
+        )
+      );
+
+      setEditingSessionId(null);
+    } else {
+      setSessions((previousSessions) => [
+        data.studySession,
+        ...previousSessions,
+      ]);
+    }
+
+    setSubject("");
+    setTopic("");
+    setDuration("");
+    setDate("");
+
+  } catch (error) {
+    console.error("Error saving session:", error);
+    setFormError(error.message);
+  } finally {
+    setIsSaving(false);
+  }
+}
 
   if (isLoading) {
     return <p>Loading study sessions...</p>;
@@ -163,13 +250,33 @@ function StudySessions() {
             <p className="study-form-error">{formError}</p>
           )}
 
-          <button
-            className="save-session-button"
-            type="submit"
-            disabled={isSaving}
-          >
-            {isSaving ? "Saving..." : "Save session"}
-          </button>
+         <button
+             className="save-session-button"
+             type="submit"
+             disabled={isSaving}
+         >
+             {isSaving
+                ? "Saving..."
+                : editingSessionId
+                ? "Update session"
+                : "Save session"}
+        </button>
+        {editingSessionId && (
+        <button
+           type="button"
+           className="cancel-edit-button"
+           onClick={() => {
+             setEditingSessionId(null);
+             setSubject("");
+             setTopic("");
+             setDuration("");
+             setDate("");
+             setFormError("");
+          }}
+       >
+           Cancel
+        </button>
+      )}
         </form>
       </div>
 
@@ -209,11 +316,30 @@ function StudySessions() {
                 </div>
 
                 <div className="study-session-meta">
-                  <span>{session.duration} minutes</span>
-                  <span>
-                    {new Date(session.date).toLocaleDateString()}
-                  </span>
-                </div>
+  <span>{session.duration} minutes</span>
+  <span>
+    {new Date(session.date).toLocaleDateString()}
+  </span>
+
+  <div className="study-session-actions">
+    <button
+      type="button"
+      className="edit-session-button"
+      onClick={() => handleEdit(session)}
+    >
+      Edit
+    </button>
+
+    <button
+      type="button"
+      className="delete-session-button"
+      onClick={() => handleDelete(session._id)}
+      disabled={isDeleting === session._id}
+    >
+      {isDeleting === session._id ? "Deleting..." : "Delete"}
+    </button>
+  </div>
+</div>
               </div>
             ))}
           </div>

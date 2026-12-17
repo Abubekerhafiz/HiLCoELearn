@@ -52,8 +52,82 @@ const getStudySessions = async (req, res) => {
     }
 };
 
+// Update a study session
+const updateStudySession = async (req, res) => {
+    try {
+        const { subject, topic, duration, date } = req.body;
+
+        if (!subject || !topic || !duration || !date) {
+            return res.status(400).json({
+                message: "Please provide subject, topic, duration and date"
+            });
+        }
+
+        const studySession = await StudySession.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user.id
+            },
+            {
+                subject,
+                topic,
+                duration,
+                date
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!studySession) {
+            return res.status(404).json({
+                message: "Study session not found"
+            });
+        }
+
+        res.status(200).json({
+            message: "Study session updated successfully",
+            studySession
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+};
+// Delete a study session
+const deleteStudySession = async (req, res) => {
+    try {
+        const studySession = await StudySession.findOneAndDelete({
+            _id: req.params.id,
+            user: req.user.id
+        });
+
+        if (!studySession) {
+            return res.status(404).json({
+                message: "Study session not found"
+            });
+        }
+
+        res.status(200).json({
+            message: "Study session deleted successfully"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+};
+
 
 module.exports = {
     createStudySession,
-    getStudySessions
+    getStudySessions,
+    updateStudySession,
+    deleteStudySession
 };

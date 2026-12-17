@@ -1545,6 +1545,57 @@ a:focus-visible {
   font-size: 13px;
   text-align: center;
 }
+.study-session-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-session-button,
+.delete-session-button,
+.cancel-edit-button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.edit-session-button {
+  background: var(--color-primary);
+  color: white;
+  border: none;
+}
+
+.delete-session-button {
+  background: transparent;
+  color: #dc5555;
+  border: 1px solid #dc5555;
+}
+
+.cancel-edit-button {
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.edit-session-button:hover {
+  opacity: 0.85;
+}
+
+.delete-session-button:hover {
+  background: rgba(220, 85, 85, 0.1);
+}
+
+.cancel-edit-button:hover {
+  background: var(--color-surface);
+}
+
+.delete-session-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 
 @media (max-width: 480px) {
