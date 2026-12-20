@@ -1,10 +1,9 @@
 
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
 
 @theme {
   --font-sans: "Inter", sans-serif;
-  --font-heading: "Caveat", cursive;
+  --font-heading: "Inter", sans-serif;
 }
 
 :root {
@@ -70,14 +69,15 @@ html {
   min-height: 100%;
 }
 
-/* Use Caveat for all headings */
+/* Headings share the body face, set slightly tighter */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-  font-family: "Caveat", cursive;
+  font-family: "Inter", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 /* Use Inter for regular text */
