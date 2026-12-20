@@ -14,6 +14,9 @@ function StudySessions() {
   const [date, setDate] = useState("");
   const [editingSessionId, setEditingSessionId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("All");
+  const [selectedDate, setSelectedDate] = useState("");
 
   const totalMinutes = sessions.reduce(
     (total, session) => total + Number(session.duration),
@@ -202,7 +205,23 @@ async function handleSubmit(event) {
   if (error) {
     return <p>{error}</p>;
   }
+   const filteredSessions = sessions.filter((session) => {
+     const search = searchTerm.toLowerCase();
 
+     const matchesSearch =
+      session.subject.toLowerCase().includes(search) ||
+      session.topic.toLowerCase().includes(search);
+
+     const matchesSubject =
+      selectedSubject === "All" ||
+      session.subject === selectedSubject;
+
+    const sessionDate = new Date(session.date).toLocaleDateString("en-CA");
+    const matchesDate =
+    selectedDate === "" || sessionDate === selectedDate;
+
+     return matchesSearch && matchesSubject && matchesDate;
+  });
   return (
     <div className="study-sessions-page">
       <div className="study-sessions-header">
@@ -301,14 +320,61 @@ async function handleSubmit(event) {
 
       <div className="study-session-list-section">
         <h2>Your study sessions</h2>
+        <div className="study-session-toolbar">
+  <input
+    type="text"
+    placeholder="Search by subject or topic..."
+    value={searchTerm}
+    onChange={(e) => setSearchTerm(e.target.value)}
+    className="study-session-search"
+  />
 
-        {sessions.length === 0 ? (
-          <p className="empty-study-sessions">
-            No study sessions yet. Record your first session!
-          </p>
+  <select
+    value={selectedSubject}
+    onChange={(e) => setSelectedSubject(e.target.value)}
+    className="study-session-filter"
+  >
+    <option value="All">All subjects</option>
+
+    {[...new Set(sessions.map((session) => session.subject))].map(
+      (subject) => (
+        <option key={subject} value={subject}>
+          {subject}
+        </option>
+      )
+    )}
+  </select>
+
+  <input
+    type="date"
+    value={selectedDate}
+    onChange={(e) => setSelectedDate(e.target.value)}
+    className="study-session-filter"
+   />
+   <button
+  type="button"
+  className="clear-session-filters"
+  onClick={() => {
+    setSearchTerm("");
+    setSelectedSubject("All");
+    setSelectedDate("");
+  }}
+>
+  Clear filters
+</button>
+ </div>
+
+       {sessions.length === 0 ? (
+   <p className="empty-study-sessions">
+      No study sessions yet. Record your first session!
+           </p>
+        ) : filteredSessions.length === 0 ? (
+           <p className="empty-study-sessions">
+            No sessions match your search or filters.
+           </p>
         ) : (
           <div className="study-session-list">
-            {sessions.map((session) => (
+            {filteredSessions.map((session) => (
               <div className="study-session-card" key={session._id}>
                 <div className="study-session-info">
                   <h3>{session.subject}</h3>
