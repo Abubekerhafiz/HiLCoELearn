@@ -22,6 +22,7 @@
 --color-border: #e9e3d7;
 --color-success: #169c70;
 --color-warning: #d88932;
+--color-danger: #b3261e;
 --color-sidebar-card: #f5f0e5;
 
   /* Typography */
@@ -115,6 +116,7 @@ button {
   --color-text-muted: #999080;
   --color-border: #e9e3d7;
   --color-sidebar-card: #f5f0e5;
+  --color-danger: #b3261e;
 }
 
 /* DARK THEME: BLACK AND GOLD */
@@ -131,4 +133,5 @@ button {
   --color-text-muted: #999080;
   --color-border: #39352b;
   --color-sidebar-card: #29251b;
+  --color-danger: #ff8a80;
 }

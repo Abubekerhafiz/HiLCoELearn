@@ -820,6 +820,26 @@ a:focus-visible {
 .upload-material-button:hover {
   opacity: 0.85;
 }
+
+/* Upload feedback messages */
+.upload-error,
+.upload-success {
+  margin: -14px 0 22px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.upload-error {
+  color: var(--color-danger);
+  background: rgba(211, 74, 64, 0.12);
+}
+
+.upload-success {
+  color: var(--color-success);
+  background: rgba(22, 156, 112, 0.12);
+}
+
 .upload-material-form {
   max-width: 850px;
   padding: 20px;

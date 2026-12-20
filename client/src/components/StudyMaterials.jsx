@@ -196,14 +196,28 @@ const filteredMaterials = materials
       </div>
 
      <button
-  className="upload-material-button"
-  onClick={() => setShowUploadForm(!showUploadForm)}
->
-    {uploadError && <p className="upload-error">{uploadError}</p>}
-    {uploadSuccess && <p className="upload-success">{uploadSuccess}</p>}
-  {showUploadForm ? "Cancel upload" : "+ Upload material"}
-</button>
+       className="upload-material-button"
+       onClick={() => {
+         setShowUploadForm(!showUploadForm);
+         setUploadError("");
+         setUploadSuccess("");
+       }}
+     >
+       {showUploadForm ? "Cancel upload" : "+ Upload material"}
+     </button>
     </div>
+
+    {uploadError && (
+      <p className="upload-error" role="alert">
+        {uploadError}
+      </p>
+    )}
+
+    {uploadSuccess && (
+      <p className="upload-success" role="status">
+        {uploadSuccess}
+      </p>
+    )}
     <div className="materials-toolbar">
   <input
     type="text"
