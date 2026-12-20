@@ -32,24 +32,14 @@ function Auth({ onSubmit, error, loading }) {
           <h1 className="text-3xl font-bold">
             HilcoeLearn
           </h1>
-
-          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-            Your learning space, connected.
-          </p>
         </div>
 
         {/* Authentication Card */}
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-7 shadow-lg sm:p-9">
 
-          <h2 className="text-2xl font-bold">
+          <h2 className="mb-7 text-2xl font-bold">
             {isSignUp ? "Create your account" : "Welcome back"}
           </h2>
-
-          <p className="mb-7 mt-2 text-sm text-[var(--color-text-secondary)]">
-            {isSignUp
-              ? "Join HilcoeLearn and start learning together."
-              : "Sign in to continue to your learning space."}
-          </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
 
@@ -138,7 +128,7 @@ function Auth({ onSubmit, error, loading }) {
         </div>
 
         <p className="mt-7 text-center text-xs text-[var(--color-text-muted)]">
-          © 2026 HilcoeLearn. Built for students.
+          © 2026 HilcoeLearn.
         </p>
 
       </div>

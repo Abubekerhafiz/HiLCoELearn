@@ -218,31 +218,6 @@ a:focus-visible {
   color: #29251d;
 }
 
-.breadcrumb {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-.breadcrumb span {
-  padding: 0 9px;
-  color: var (--color-text-muted);
-}
-
-.topbar-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3bbd8b;
-}
-
 .mobile-brand {
   display: none;
 }
@@ -254,23 +229,15 @@ a:focus-visible {
 }
 
 .welcome-section {
-  position: relative;
-  isolation: isolate;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  min-height: 195px;
-  overflow: hidden;
-  padding: 38px 42px;
-  border: 1px solid #b89542;
-  border-radius: 20px;
-  color: #29251d;
-  background: linear-gradient(120deg, #d8bd78 0%, #c6a453 100%);
-  box-shadow: 0 8px 22px rgba(32, 28, 18, 0.10);
+  gap: 16px;
+  padding: 0;
 }
 
 .welcome-section .eyebrow {
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
 }
 
 
@@ -284,39 +251,6 @@ a:focus-visible {
   letter-spacing: -1.4px;
 }
 
-
-
-.welcome-decoration {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 145px;
-  height: 145px;
-  flex-shrink: 0;
-  border: 1px solid rgba(41, 37, 29, 0.15);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  transform: rotate(-12deg);
-}
-
-
-.welcome-decoration span {
-  position: absolute;
-  color: var(--color-primary);
-  font-size: 44px;
-}
-
-.welcome-decoration span:nth-child(2) {
-  color: var(--color-text);
-  font-size: 27px;
-  transform: translate(32px, 20px);
-}
-
-.welcome-decoration span:nth-child(3) {
- color: var(--color-primary-hover);
-  font-size: 24px;
-  transform: translate(-38px, 25px);
-}
 
 .stats-grid {
   display: grid;
@@ -748,6 +682,7 @@ a:focus-visible {
 }
 
 .theme-toggle {
+  margin-left: auto;
   padding: 9px 14px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -1762,27 +1697,12 @@ a:focus-visible {
     font-size: 19px;
   }
 
-  .breadcrumb {
-    display: none;
-  }
-
   .page-content {
     padding: 23px 18px;
   }
 
-  .welcome-section {
-    min-height: 185px;
-    padding: 26px 22px;
-  }
-
   .welcome-section h1 {
     font-size: 29px;
-  }
-
-  .welcome-decoration {
-    position: absolute;
-    right: -50px;
-    opacity: 0.5;
   }
 
   .stats-grid {
@@ -1865,15 +1785,6 @@ a:focus-visible {
 .materials-filter {
   width: 100%;
 }
-  .topbar-label {
-    font-size: 0;
-  }
-
-  .status-dot {
-    width: 9px;
-    height: 9px;
-  }
-
   .stats-grid {
     grid-template-columns: 1fr;
   }

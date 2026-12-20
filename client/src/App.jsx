@@ -318,6 +318,13 @@ async function addTask(event) {
 
 
   const completedTasks = tasks.filter((task) => task.done).length;
+
+  const todayLabel = new Date().toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   if (isCheckingAuth) {
   return (
     <div className="flex min-h-screen items-center justify-center">
@@ -488,27 +495,7 @@ function handleLogout() {
   </nav>
 
   <div className="mt-auto">
-    <div className="rounded-2xl border border-[#393A2E] bg-[#20231F] p-[17px]">
-  <div className="mb-4 flex items-center justify-between">
-    <span className="grid size-10 place-items-center rounded-xl bg-[#393A2E] text-[#D7B66B]">
-      <HugeiconsIcon
-        icon={BookOpen01Icon}
-        size={21}
-        strokeWidth={1.8}
-      />
-    </span>
-  </div>
-
-  <h3 className="text-sm font-semibold leading-6 text-[#F5EBD7]">
-    Share what you know.
-  </h3>
-
-  <p className="mt-1 text-xs leading-5 text-[#C8C2B5]">
-    Discover what you need.
-  </p>
-</div>
-
-   <div className="mt-[22px] flex items-center gap-[11px] border-t border-[var(--color-border)] px-[2px] pt-4">
+   <div className="flex items-center gap-[11px] border-t border-[var(--color-border)] px-[2px] pt-4">
   <div className="grid size-[37px] shrink-0 place-items-center rounded-full bg-[var(--color-primary-light)] font-bold text-[var(--color-primary)]">
    {user?.name?.charAt(0).toUpperCase() || "S"}
   </div>
@@ -551,14 +538,6 @@ function handleLogout() {
             <strong>HilcoeLearn</strong>
           </div>
 
-          <div className="breadcrumb">
-            Workspace <span>/</span> {activePage}
-          </div>
-
-          <div className="topbar-label">
-            <span className="status-dot" />
-            Your learning space
-          </div>
           <button
              type="button"
              className="theme-toggle"
@@ -576,22 +555,17 @@ function handleLogout() {
             <>
               <section className="welcome-section">
                 <div>
-                  <h1>
-                     Make today count, {user?.name?.split(" ")[0] || "Student"}.
-                  </h1>
-                </div>
-
-                <div className="welcome-decoration" aria-hidden="true">
-                  <span>✳</span>
-                  <span>✦</span>
-                  <span>✳</span>
+                  <p className="eyebrow">{todayLabel}</p>
+                  <h1>Dashboard</h1>
                 </div>
               </section>
+
               <section className="about-section">
                 <p>
-              HilcoeLearn is a student-focused platform that makes learning more connected and collaborative. Students can
-              share materials with one another and easily find resources by searching for a course, teacher, or student uploader.
-              It also helps students organize their academic tasks and keep track of their study progress.
+              HilcoeLearn holds your coursework in one place: share lecture
+              notes and past exams with your classmates, find them again by
+              course or course code, and keep track of your tasks and study
+              sessions.
               </p>
                </section>
 
@@ -677,7 +651,6 @@ function handleLogout() {
           {activePage === "Study Sessions" && <StudySessions />}
           {activePage === "My Tasks" && (
             <section className="content-section page-section">
-              <p className="eyebrow">ONE STEP AT A TIME</p>
               <h1>My study tasks</h1>
               <p className="welcome-text">
                 Keep track of what you need to study next.
@@ -704,7 +677,6 @@ function handleLogout() {
 
           <footer className="footer">
             <span>HilcoeLearn</span>
-            <span>Built for students, one step at a time.</span>
           </footer>
         </div>
       </main>

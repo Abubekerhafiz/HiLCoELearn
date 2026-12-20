@@ -1,5 +1,4 @@
 const express = require("express");
-console.log("THIS IS MY STUDYBUDDY SERVER");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
@@ -19,7 +18,7 @@ app.use(express.json());
 
 
 app.get("/", (req, res) => {
-    res.send("StudyBuddy API is running");
+    res.send("HilcoeLearn API is running");
 });
 app.get("/test", (req, res) => {
     res.send("TEST ROUTE WORKING");
