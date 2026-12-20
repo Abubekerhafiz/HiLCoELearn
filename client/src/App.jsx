@@ -10,54 +10,6 @@ import "./App.css";
 import Auth from "./Auth";
 import StudyMaterials from "./components/StudyMaterials";
 import StudySessions from "./components/StudySessions";
-const resources = [
-  {
-    id: 1,
-    title: "Introduction to Database Systems",
-    course: "Database Systems",
-    code: "SE301",
-    type: "PDF",
-    color: "purple",
-    author: "Abebe T.",
-    date: "Oct 20, 2026",
-  },
-  {
-    id: 2,
-    title: "Data Structures and Algorithms",
-    course: "Data Structures",
-    code: "SE302",
-    type: "PPT",
-    color: "blue",
-    author: "DR. nasrideen",
-    date: "Oct 18, 2026",
-  },
-  {
-    id: 3,
-    title: "Operating Systems — Past Exam",
-    course: "Operating Systems",
-    code: "SE303",
-    type: "PDF",
-    color: "orange",
-    author: "Dawit M.",
-    date: "Oct 15, 2026",
-  },
-  {
-    id: 4,
-    title: "Software Engineering Lecture Notes",
-    course: "Software Engineering",
-    code: "SE304",
-    type: "PDF",
-    color: "green",
-    author: "Sara H.",
-    date: "Oct 12, 2026",
-  },
-];
-
-const initialTasks = [
-  { id: 1, title: "Review database normalization", done: false },
-  { id: 2, title: "Prepare for the OS quiz", done: false },
-  { id: 3, title: "Finish React practice", done: true },
-];
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -70,6 +22,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [tasks, setTasks] = useState([]);
+  const [materials, setMaterials] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [newDescription, setNewDescription] = useState("");
@@ -113,7 +66,7 @@ useEffect(() => {
       setUser(data.user);
       setIsAuthenticated(true);
 
-    } catch (error) {
+    } catch {
       localStorage.removeItem("hilcoelearn-token");
       setUser(null);
       setIsAuthenticated(false);
@@ -162,22 +115,54 @@ useEffect(() => {
 
    fetchTasks();
  }, [isAuthenticated]);
-  const filteredResources = useMemo(() => {
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    async function fetchMaterials() {
+      try {
+        const token = localStorage.getItem("hilcoelearn-token");
+
+        const response = await fetch(
+          "http://localhost:5000/api/study-materials",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch study materials");
+        }
+
+        const data = await response.json();
+
+        setMaterials(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Error fetching materials:", error);
+      }
+    }
+
+    fetchMaterials();
+  }, [isAuthenticated]);
+
+  const filteredMaterials = useMemo(() => {
     const query = search.toLowerCase().trim();
 
-    return resources.filter((resource) => {
+    return materials.filter((material) => {
       const matchesSearch =
-        resource.title.toLowerCase().includes(query) ||
-        resource.course.toLowerCase().includes(query) ||
-        resource.code.toLowerCase().includes(query) ||
-        resource.author.toLowerCase().includes(query);
+        material.title.toLowerCase().includes(query) ||
+        material.course.toLowerCase().includes(query) ||
+        material.courseCode.toLowerCase().includes(query) ||
+        (material.uploader?.name || "").toLowerCase().includes(query);
 
       const matchesCategory =
-        activeCategory === "All" || resource.type === activeCategory;
+        activeCategory === "All" || material.category === activeCategory;
 
       return matchesSearch && matchesCategory;
     });
-  }, [search, activeCategory]);
+  }, [materials, search, activeCategory]);
 
   async function toggleTask(taskId) {
   const selectedTask = tasks.find((task) => task.id === taskId);
@@ -614,7 +599,7 @@ function handleLogout() {
                 <article className="stat-card">
                   <span className="stat-icon purple-bg">▤</span>
                   <p>Study materials</p>
-                  <strong>{resources.length}</strong>
+                  <strong>{materials.length}</strong>
                 </article>
 
                 <article className="stat-card">
@@ -627,7 +612,7 @@ function handleLogout() {
                   <span className="stat-icon orange-bg">⌕</span>
                   <p>Courses to explore</p>
                   <strong>
-                    {new Set(resources.map((resource) => resource.course)).size}
+                    {new Set(materials.map((material) => material.course)).size}
                   </strong>
                 </article>
               </section>
@@ -646,7 +631,8 @@ function handleLogout() {
                 </div>
 
                 <ResourceLibrary
-                  resources={filteredResources.slice(0, 3)}
+                  materials={filteredMaterials.slice(0, 3)}
+                  totalCount={materials.length}
                   search={search}
                   setSearch={setSearch}
                   activeCategory={activeCategory}
@@ -727,12 +713,18 @@ function handleLogout() {
 }
 
 function ResourceLibrary({
-  resources,
+  materials,
+  totalCount,
   search,
   setSearch,
   activeCategory,
   setActiveCategory,
 }) {
+  const categories = [
+    "All",
+    ...new Set(materials.map((material) => material.category)),
+  ];
+
   return (
     <div className="library">
       <div className="library-toolbar">
@@ -747,7 +739,7 @@ function ResourceLibrary({
         </label>
 
         <div className="category-filters">
-          {["All", "PDF", "PPT"].map((category) => (
+          {categories.map((category) => (
             <button
               key={category}
               className={`filter-chip ${
@@ -762,38 +754,44 @@ function ResourceLibrary({
       </div>
 
       <div className="resource-grid">
-        {resources.map((resource) => (
-          <article className="resource-card" key={resource.id}>
-            <div className={`file-illustration ${resource.color}`}>
-              <span className="file-type">{resource.type}</span>
+        {materials.map((material) => (
+          <article className="resource-card" key={material._id}>
+            <div className="file-illustration">
+              <span className="file-type">{material.category}</span>
               <span className="file-symbol">▤</span>
             </div>
 
             <div className="resource-details">
-              <span className="course-code">{resource.code}</span>
-              <h3>{resource.title}</h3>
-              <p>{resource.course}</p>
+              <span className="course-code">{material.courseCode}</span>
+              <h3>{material.title}</h3>
+              <p>{material.course}</p>
 
               <div className="resource-meta">
-                <span>By {resource.author}</span>
-                <span>{resource.date}</span>
+                <span>By {material.uploader?.name || "Student"}</span>
+                <span>
+                  {new Date(material.createdAt).toLocaleDateString()}
+                </span>
               </div>
             </div>
           </article>
         ))}
       </div>
 
-      {resources.length === 0 && (
+      {materials.length === 0 && (
         <div className="empty-state">
           <span>⌕</span>
-          <h3>No materials found</h3>
-          <p>Try a different search term or file type.</p>
+          <h3>
+            {totalCount === 0
+              ? "No study materials yet"
+              : "No materials found"}
+          </h3>
+          <p>
+            {totalCount === 0
+              ? "Materials shared by students will appear here."
+              : "Try a different search term or file type."}
+          </p>
         </div>
       )}
-
-      <p className="demo-notice">
-        These are sample materials for the interface preview, not uploaded files.
-      </p>
     </div>
   );
 }

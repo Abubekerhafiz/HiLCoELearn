@@ -1,20 +1,9 @@
 
 import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Download01Icon,
-  Pdf01Icon,
-  Ppt01Icon,
-  File01Icon,
-  FileImageIcon,
-} from "@hugeicons/core-free-icons";
+import { Download01Icon, File01Icon } from "@hugeicons/core-free-icons";
+import { materialIcons } from "../fileIcons";
 
-const materialIcons = {
-  PDF: Pdf01Icon,
-  PPT: Ppt01Icon,
-  Document: File01Icon,
-  Image: FileImageIcon,
-};
 function StudyMaterials() {
     const [showUploadForm, setShowUploadForm] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
