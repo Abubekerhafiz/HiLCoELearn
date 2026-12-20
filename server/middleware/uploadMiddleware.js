@@ -41,7 +41,12 @@ const fileFilter = (req, file, cb) => {
     if (allowedExtensions.includes(extension)) {
         cb(null, true);
     } else {
-        cb(new Error("Unsupported file type. Please upload PDF, PPT, DOC, or image files."));
+        // Mark it as a client mistake (400), not a server fault (500)
+        const error = new Error(
+            "Unsupported file type. Please upload PDF, PPT, DOC, or image files."
+        );
+        error.statusCode = 400;
+        cb(error);
     }
 };
 
