@@ -460,11 +460,6 @@ a:focus-visible {
   background: var(--color-primary-light);
   color: var(--color-primary);
 }
-.file-symbol {
-  font-size: 38px;
-  opacity: 0.85;
-}
-
 .file-type {
   position: absolute;
   top: 10px;

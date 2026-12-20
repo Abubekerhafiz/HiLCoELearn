@@ -4,12 +4,21 @@ import {
   Home01Icon,
   BookOpen01Icon,
   Task01Icon,
+  Clock01Icon,
+  File01Icon,
+  CheckmarkCircle01Icon,
+  Compass01Icon,
+  Search01Icon,
+  Logout01Icon,
+  Menu01Icon,
+  Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import "./App.css";
 import Auth from "./Auth";
 import StudyMaterials from "./components/StudyMaterials";
 import StudySessions from "./components/StudySessions";
+import { materialIcons } from "./fileIcons";
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -440,9 +449,9 @@ function handleLogout() {
   type="button"
   onClick={() => setSidebarOpen(false)}
   aria-label="Close sidebar"
-  className="mb-5 self-end rounded-lg px-3 py-2 text-xl text-[var(--color-text)] hover:bg-[var(--color-sidebar-hover)] md:hidden"
+  className="mb-5 self-end rounded-lg p-2 text-[var(--color-text)] hover:bg-[var(--color-sidebar-hover)] md:hidden"
 >
-  ×
+  <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.8} />
 </button>
   <a
     className="mb-12 ml-[5px] flex items-center gap-3 text-[var(--color-text)]  no-underline"
@@ -469,7 +478,7 @@ function handleLogout() {
       ["Dashboard", Home01Icon],
       ["Study Materials", BookOpen01Icon],
       ["My Tasks", Task01Icon],
-      ["Study Sessions", Task01Icon],
+      ["Study Sessions", Clock01Icon],
     ].map(([page, icon]) => (
       <button
         key={page}
@@ -509,7 +518,9 @@ function handleLogout() {
   onClick={handleLogout}
   className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[var(--color-text-secondary)] transition-all duration-200 hover:bg-red-500/10 hover:text-red-500"
 >
-  <span className="text-base">↪</span>
+  <span className="text-base">
+    <HugeiconsIcon icon={Logout01Icon} size={18} strokeWidth={1.8} />
+  </span>
   <span>Sign out</span>
 </button>
   </div>
@@ -529,9 +540,9 @@ function handleLogout() {
             type="button"
             onClick={() => setSidebarOpen((open) => !open)}
             aria-label="Toggle sidebar"
-             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xl text-[var(--color-text)] hover:bg-[var(--color-sidebar-hover)] md:hidden"
+             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text)] hover:bg-[var(--color-sidebar-hover)] md:hidden"
             >
-             ☰
+             <HugeiconsIcon icon={Menu01Icon} size={20} strokeWidth={1.8} />
             </button>
           <div className="mobile-brand">
             <span className="brand-mark bg-[var(--color-primary)]">H</span>
@@ -571,19 +582,29 @@ function handleLogout() {
 
               <section className="stats-grid">
                 <article className="stat-card">
-                  <span className="stat-icon purple-bg">▤</span>
+                  <span className="stat-icon purple-bg">
+                    <HugeiconsIcon icon={File01Icon} size={19} strokeWidth={1.8} />
+                  </span>
                   <p>Study materials</p>
                   <strong>{materials.length}</strong>
                 </article>
 
                 <article className="stat-card">
-                  <span className="stat-icon green-bg">✓</span>
+                  <span className="stat-icon green-bg">
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle01Icon}
+                      size={19}
+                      strokeWidth={1.8}
+                    />
+                  </span>
                   <p>Tasks completed</p>
                   <strong>{completedTasks}/{tasks.length}</strong>
                 </article>
 
                 <article className="stat-card">
-                  <span className="stat-icon orange-bg">⌕</span>
+                  <span className="stat-icon orange-bg">
+                    <HugeiconsIcon icon={Compass01Icon} size={19} strokeWidth={1.8} />
+                  </span>
                   <p>Courses to explore</p>
                   <strong>
                     {new Set(materials.map((material) => material.course)).size}
@@ -701,7 +722,9 @@ function ResourceLibrary({
     <div className="library">
       <div className="library-toolbar">
         <label className="search-box">
-          <span>⌕</span>
+          <span>
+            <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.8} />
+          </span>
           <input
             type="search"
             placeholder="Search title, course, code..."
@@ -730,7 +753,11 @@ function ResourceLibrary({
           <article className="resource-card" key={material._id}>
             <div className="file-illustration">
               <span className="file-type">{material.category}</span>
-              <span className="file-symbol">▤</span>
+              <HugeiconsIcon
+                icon={materialIcons[material.category] || File01Icon}
+                size={38}
+                strokeWidth={1.6}
+              />
             </div>
 
             <div className="resource-details">
@@ -751,7 +778,9 @@ function ResourceLibrary({
 
       {materials.length === 0 && (
         <div className="empty-state">
-          <span>⌕</span>
+          <span>
+            <HugeiconsIcon icon={Search01Icon} size={30} strokeWidth={1.6} />
+          </span>
           <h3>
             {totalCount === 0
               ? "No study materials yet"
@@ -814,7 +843,7 @@ function TaskList({
           onClick={() => setShowTaskForm(false)}
           aria-label="Close form"
         >
-          ×
+          <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.8} />
         </button>
       </div>
 
