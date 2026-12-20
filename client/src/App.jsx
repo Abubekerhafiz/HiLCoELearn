@@ -673,6 +673,7 @@ function handleLogout() {
                   setNewTask={setNewTask}
                   addTask={addTask}
                   toggleTask={toggleTask}
+                  deleteTask={deleteTask}
                   newDescription={newDescription}
                  setNewDescription={setNewDescription}
                  newDueDate={newDueDate}
