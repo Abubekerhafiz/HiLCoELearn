@@ -12,12 +12,14 @@ import {
   Logout01Icon,
   Menu01Icon,
   Cancel01Icon,
+  Folder01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import "./App.css";
 import Auth from "./Auth";
 import StudyMaterials from "./components/StudyMaterials";
 import StudySessions from "./components/StudySessions";
+import BrowseCourses from "./components/BrowseCourses";
 import { materialIcons } from "./fileIcons";
 
 function App() {
@@ -27,11 +29,14 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [isLoading, setIsLoading] = useState(false); 
   const [activePage, setActivePage] = useState("Dashboard");
+  const [openUpload, setOpenUpload] = useState(false);
+  const [browseCourse, setBrowseCourse] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState( () => window.innerWidth >= 768);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [tasks, setTasks] = useState([]);
   const [materials, setMaterials] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [newDescription, setNewDescription] = useState("");
@@ -154,6 +159,34 @@ useEffect(() => {
     }
 
     fetchMaterials();
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    async function fetchCourses() {
+      try {
+        const token = localStorage.getItem("hilcoelearn-token");
+
+        const response = await fetch("http://localhost:5000/api/courses", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch courses");
+        }
+
+        const data = await response.json();
+
+        setCourses(Array.isArray(data.courses) ? data.courses : []);
+      } catch (error) {
+        console.error("Error fetching courses:", error);
+      }
+    }
+
+    fetchCourses();
   }, [isAuthenticated]);
 
   const filteredMaterials = useMemo(() => {
@@ -476,6 +509,7 @@ function handleLogout() {
   <nav className="grid gap-2">
     {[
       ["Dashboard", Home01Icon],
+      ["Browse courses", Folder01Icon],
       ["Study Materials", BookOpen01Icon],
       ["My Tasks", Task01Icon],
       ["Study Sessions", Clock01Icon],
@@ -489,6 +523,9 @@ function handleLogout() {
         }`}
         onClick={() => {
           setActivePage(page);
+          // Re-entering through the sidebar is a fresh visit to the
+          // section, so drop any course picked from the dashboard chips.
+          setBrowseCourse("");
 
           if (window.innerWidth < 768) {
               setSidebarOpen(false);
@@ -601,16 +638,81 @@ function handleLogout() {
                   <strong>{completedTasks}/{tasks.length}</strong>
                 </article>
 
-                <article className="stat-card">
+                <article
+                  className="stat-card stat-card-link"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setActivePage("Browse courses")}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setActivePage("Browse courses");
+                    }
+                  }}
+                >
                   <span className="stat-icon orange-bg">
                     <HugeiconsIcon icon={Compass01Icon} size={19} strokeWidth={1.8} />
                   </span>
                   <p>Courses to explore</p>
-                  <strong>
-                    {new Set(materials.map((material) => material.course)).size}
-                  </strong>
+                  <strong>{courses.length}</strong>
                 </article>
               </section>
+
+              {courses.length > 0 && (
+                <section className="course-jump">
+                  <div className="section-heading">
+                    <h2>Explore courses</h2>
+
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => setActivePage("Browse courses")}
+                    >
+                      All courses <span>→</span>
+                    </button>
+                  </div>
+
+                  <div className="course-jump-grid">
+                    {courses.slice(0, 8).map((course) => (
+                      <button
+                        type="button"
+                        key={course.code}
+                        className={`course-jump-card ${
+                          course.materialCount > 0 ? "" : "is-empty"
+                        }`}
+                        onClick={() => {
+                          setBrowseCourse(course.code);
+                          setActivePage("Browse courses");
+                        }}
+                      >
+                        <span className="course-jump-code">{course.code}</span>
+                        <span className="course-jump-name">{course.name}</span>
+                        <span className="course-jump-meta">
+                          {course.materialCount > 0
+                            ? `${course.materialCount} material${
+                                course.materialCount === 1 ? "" : "s"
+                              }`
+                            : "No materials yet"}
+                        </span>
+                      </button>
+                    ))}
+
+                    {courses.length > 8 && (
+                      <button
+                        type="button"
+                        className="course-jump-card is-more"
+                        onClick={() => setActivePage("Browse courses")}
+                      >
+                        <span className="course-jump-code">
+                          +{courses.length - 8}
+                        </span>
+                        <span className="course-jump-name">more courses</span>
+                        <span className="course-jump-meta">View all →</span>
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
 
               <section className="content-section">
                 <div className="section-heading">
@@ -668,7 +770,22 @@ function handleLogout() {
             </>
           )}
 
-          {activePage === "Study Materials" && <StudyMaterials />}
+          {activePage === "Browse courses" && (
+            <BrowseCourses
+              selectedCode={browseCourse}
+              onSelect={setBrowseCourse}
+              onUpload={() => {
+                setActivePage("Study Materials");
+                setOpenUpload(true);
+              }}
+            />
+          )}
+          {activePage === "Study Materials" && (
+            <StudyMaterials
+              autoOpen={openUpload}
+              onOpened={() => setOpenUpload(false)}
+            />
+          )}
           {activePage === "Study Sessions" && <StudySessions />}
           {activePage === "My Tasks" && (
             <section className="content-section page-section">

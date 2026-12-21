@@ -4,11 +4,22 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Download01Icon, File01Icon } from "@hugeicons/core-free-icons";
 import { materialIcons } from "../fileIcons";
 
-function StudyMaterials() {
-    const [showUploadForm, setShowUploadForm] = useState(false);
+function StudyMaterials({ autoOpen = false, onOpened = () => {} }) {
+    // Arriving from "Browse courses" -> "Be the first to upload" lands on
+    // an open form. This component remounts each time the page changes,
+    // so the prop can seed the state directly instead of an effect.
+    const [showUploadForm, setShowUploadForm] = useState(autoOpen);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState("");
     const [uploadSuccess, setUploadSuccess] = useState("");
+
+    // Tell the parent we have consumed the request, so coming back to
+    // this page normally does not reopen the form.
+    useEffect(() => {
+        if (autoOpen) {
+            onOpened();
+        }
+    }, [autoOpen, onOpened]);
       async function handleDownload(materialId, originalName) {
     try {
       const token = localStorage.getItem("hilcoelearn-token");
