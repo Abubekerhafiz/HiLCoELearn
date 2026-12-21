@@ -7,11 +7,24 @@ const router = express.Router();
 const protect = require("../middleware/authMiddleware");
 const upload = require("../middleware/uploadMiddleware");
 const StudyMaterial = require("../models/StudyMaterial");
+const Course = require("../models/Course");
 
+const MATERIAL_TYPES = ["Notes", "Slides", "Past exam", "Lab", "Other"];
 
 router.post("/", protect, upload.array("files", 10), async (req, res) => {
+    // Remove any files multer already wrote when we reject the request.
+    const discardFiles = () => {
+        if (req.files) {
+            req.files.forEach((file) => {
+                if (fs.existsSync(file.path)) {
+                    fs.unlinkSync(file.path);
+                }
+            });
+        }
+    };
+
     try {
-        const { title, course, courseCode, description } = req.body;
+        const { title, courseCode, materialType, description } = req.body;
 
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
@@ -19,13 +32,33 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
             });
         }
 
-        if (!title?.trim() || !course?.trim() || !courseCode?.trim()) {
-            req.files.forEach((file) => {
-                fs.unlinkSync(file.path);
-            });
+        if (!title?.trim() || !courseCode?.trim() || !materialType) {
+            discardFiles();
 
             return res.status(400).json({
-                message: "Title, course, and course code are required"
+                message: "Title, course and material type are required"
+            });
+        }
+
+        if (!MATERIAL_TYPES.includes(materialType)) {
+            discardFiles();
+
+            return res.status(400).json({
+                message: "Please choose a valid material type"
+            });
+        }
+
+        // The course name always comes from the catalogue, so the same
+        // course can never be stored under two different spellings.
+        const course = await Course.findOne({
+            code: courseCode.trim().toUpperCase()
+        });
+
+        if (!course) {
+            discardFiles();
+
+            return res.status(400).json({
+                message: "That course is not in the list yet"
             });
         }
 
@@ -46,8 +79,9 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
 
             const material = await StudyMaterial.create({
                 title: title.trim(),
-                course: course.trim(),
-                courseCode: courseCode.trim(),
+                course: course.name,
+                courseCode: course.code,
+                materialType,
                 description: description?.trim() || "",
                 category,
                 originalName: file.originalname,
@@ -66,17 +100,11 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
         });
 
     } catch (error) {
-        if (req.files) {
-            req.files.forEach((file) => {
-                if (fs.existsSync(file.path)) {
-                    fs.unlinkSync(file.path);
-                }
-            });
-        }
+        discardFiles();
+        console.error(error);
 
         res.status(500).json({
-            message: "Failed to upload study materials",
-            error: error.message
+            message: "Failed to upload study materials"
         });
     }
 });
@@ -84,16 +112,28 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
 
 router.get("/", protect, async (req, res) => {
     try {
-        const materials = await StudyMaterial.find()
+        const { courseCode, materialType } = req.query;
+
+        const filter = {};
+
+        if (courseCode) {
+            filter.courseCode = courseCode.trim().toUpperCase();
+        }
+
+        if (materialType) {
+            filter.materialType = materialType;
+        }
+
+        const materials = await StudyMaterial.find(filter)
             .populate("uploader", "name")
             .sort({ createdAt: -1 });
 
         res.status(200).json(materials);
 
     } catch (error) {
+        console.error(error);
         res.status(500).json({
-            message: "Failed to retrieve study materials",
-            error: error.message
+            message: "Failed to retrieve study materials"
         });
     }
 });

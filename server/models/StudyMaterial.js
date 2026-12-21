@@ -34,6 +34,13 @@ const studyMaterialSchema = new mongoose.Schema(
             required: true
         },
 
+        // What kind of material this is: notes, slides, a past exam...
+        materialType: {
+            type: String,
+            enum: ["Notes", "Slides", "Past exam", "Lab", "Other"],
+            required: true
+        },
+
         originalName: {
             type: String,
             required: true
