@@ -104,6 +104,16 @@ function StudyMaterials() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortOrder, setSortOrder] = useState("newest");
 
+  // The course catalogue: uploading picks from this list instead of
+  // typing a course name, so one course can never be spelled two ways.
+  const [courses, setCourses] = useState([]);
+  const [selectedCourseCode, setSelectedCourseCode] = useState("");
+  const [showCourseForm, setShowCourseForm] = useState(false);
+  const [newCourse, setNewCourse] = useState({ name: "", code: "" });
+  const [isAddingCourse, setIsAddingCourse] = useState(false);
+  const [courseError, setCourseError] = useState("");
+  const [courseSuccess, setCourseSuccess] = useState("");
+
   useEffect(() => {
     async function fetchMaterials() {
       try {
@@ -134,6 +144,85 @@ function StudyMaterials() {
 
     fetchMaterials();
   }, []);
+
+  useEffect(() => {
+    async function fetchCourses() {
+      try {
+        const token = localStorage.getItem("hilcoelearn-token");
+
+        const response = await fetch("http://localhost:5000/api/courses", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load courses");
+        }
+
+        const data = await response.json();
+
+        setCourses(Array.isArray(data.courses) ? data.courses : []);
+      } catch (error) {
+        console.error("Error fetching courses:", error);
+      }
+    }
+
+    fetchCourses();
+  }, []);
+
+  // A student who finds their course missing adds it right here, without
+  // leaving the upload form.
+  async function handleAddCourse() {
+    const code = newCourse.code.trim().toUpperCase();
+    const name = newCourse.name.trim();
+
+    setCourseError("");
+    setCourseSuccess("");
+
+    if (!code || !name) {
+      setCourseError("Course code and course name are both needed.");
+      return;
+    }
+
+    if (courses.some((course) => course.code === code)) {
+      setCourseError(`${code} is already in the list.`);
+      return;
+    }
+
+    setIsAddingCourse(true);
+
+    try {
+      const token = localStorage.getItem("hilcoelearn-token");
+
+      const response = await fetch("http://localhost:5000/api/courses", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code, name }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to add the course");
+      }
+
+      setCourses((current) =>
+        [...current, data.course].sort((a, b) => a.code.localeCompare(b.code))
+      );
+      setSelectedCourseCode(data.course.code);
+      setNewCourse({ name: "", code: "" });
+      setShowCourseForm(false);
+      setCourseSuccess(`${data.course.code} was added to the list.`);
+    } catch (error) {
+      setCourseError(error.message);
+    } finally {
+      setIsAddingCourse(false);
+    }
+  }
 
 const filteredMaterials = materials
   .filter((material) => {
@@ -257,21 +346,50 @@ const filteredMaterials = materials
       </div>
 
       <div className="form-group">
-        <label>Course name</label>
-        <input
-          name="course"
-          type="text"
-          placeholder="e.g. Database Systems"
-        />
+        <label>Course</label>
+        <select
+          name="courseCode"
+          className="course-select"
+          value={selectedCourseCode}
+          onChange={(event) => {
+            const value = event.target.value;
+
+            if (value === "__add") {
+              setShowCourseForm(true);
+              setCourseError("");
+              setCourseSuccess("");
+              return;
+            }
+
+            setSelectedCourseCode(value);
+            setCourseError("");
+            setCourseSuccess("");
+          }}
+          required
+        >
+          <option value="" disabled>
+            {courses.length === 0 ? "Loading courses..." : "Choose a course"}
+          </option>
+
+          {courses.map((course) => (
+            <option key={course.code} value={course.code}>
+              {course.code} — {course.name}
+            </option>
+          ))}
+
+          <option value="__add">＋ Add a course not in the list</option>
+        </select>
       </div>
 
       <div className="form-group">
-        <label>Course code</label>
-        <input
-          name="courseCode"
-          type="text"
-          placeholder="e.g. SE301"
-        />
+        <label>Material type</label>
+        <select name="materialType" defaultValue="Notes" required>
+          <option value="Notes">Notes</option>
+          <option value="Slides">Slides</option>
+          <option value="Past exam">Past exam</option>
+          <option value="Lab">Lab</option>
+          <option value="Other">Other</option>
+        </select>
       </div>
 
       <div className="form-group">
@@ -295,6 +413,75 @@ const filteredMaterials = materials
         <small>You can select up to 10 files. Maximum 10 MB each.</small>
       </div>
     </div>
+
+    {courseError && (
+      <p className="upload-error" role="alert">
+        {courseError}
+      </p>
+    )}
+
+    {courseSuccess && (
+      <p className="upload-success" role="status">
+        {courseSuccess}
+      </p>
+    )}
+
+    {showCourseForm && (
+      <div className="add-course-form">
+        <div className="form-group">
+          <label>Course code</label>
+          <input
+            type="text"
+            placeholder="e.g. SE350"
+            value={newCourse.code}
+            onChange={(event) =>
+              setNewCourse((current) => ({
+                ...current,
+                code: event.target.value,
+              }))
+            }
+          />
+        </div>
+
+        <div className="form-group">
+          <label>Course name</label>
+          <input
+            type="text"
+            placeholder="e.g. Web Technology"
+            value={newCourse.name}
+            onChange={(event) =>
+              setNewCourse((current) => ({
+                ...current,
+                name: event.target.value,
+              }))
+            }
+          />
+        </div>
+
+        <div className="add-course-actions">
+          <button
+            type="button"
+            className="upload-material-button"
+            disabled={isAddingCourse}
+            onClick={handleAddCourse}
+          >
+            {isAddingCourse ? "Adding..." : "Add course"}
+          </button>
+
+          <button
+            type="button"
+            className="download-button"
+            onClick={() => {
+              setShowCourseForm(false);
+              setCourseError("");
+              setCourseSuccess("");
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    )}
 
     <button
      type="submit"
@@ -328,6 +515,11 @@ const filteredMaterials = materials
               <h3>{material.title}</h3>
 
               <p>{material.course}</p>
+
+              {material.materialType && (
+                <span className="material-type">{material.materialType}</span>
+              )}
+
             <div className="resource-meta">
               <span>By {material.uploader?.name || "Student"}</span>
               <span>{new Date(material.createdAt).toLocaleDateString()}</span>
