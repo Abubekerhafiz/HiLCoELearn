@@ -2,7 +2,6 @@
 import { useMemo, useState, useEffect } from "react";
 import {
   Home01Icon,
-  BookOpen01Icon,
   Task01Icon,
   Clock01Icon,
   File01Icon,
@@ -17,7 +16,6 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import "./App.css";
 import Auth from "./Auth";
-import StudyMaterials from "./components/StudyMaterials";
 import StudySessions from "./components/StudySessions";
 import BrowseCourses from "./components/BrowseCourses";
 import { materialIcons } from "./fileIcons";
@@ -36,7 +34,6 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [isLoading, setIsLoading] = useState(false); 
   const [activePage, setActivePage] = useState("Dashboard");
-  const [openUpload, setOpenUpload] = useState(false);
   const [browseCourse, setBrowseCourse] = useState("");
   // Set when a guest asks for something that needs an account, so the
   // sign-in screen can be shown without throwing away the library.
@@ -365,13 +362,12 @@ async function addTask(event) {
   });
 
   // The library is open to everyone; tasks, sessions and the dashboard
-  // belong to a signed-in student, so a guest is held to the two public
-  // pages no matter what state is left over from a previous visit.
+  // belong to a signed-in student, so a guest is held to the public
+  // library no matter what state is left over from a previous visit.
   const isGuest = !isAuthenticated;
   const navItems = [
     ["Dashboard", Home01Icon, true],
     ["Browse courses", Folder01Icon, false],
-    ["Study Materials", BookOpen01Icon, false],
     ["My Tasks", Task01Icon, true],
     ["Study Sessions", Clock01Icon, true],
   ].filter(([, , needsAccount]) => !isGuest || !needsAccount);
@@ -380,18 +376,6 @@ async function addTask(event) {
   const currentPage = allowedPages.includes(activePage)
     ? activePage
     : "Browse courses";
-
-  // Anything that writes needs an account; guests get the sign-in screen
-  // and come back to the page they were on.
-  function requireAuth(action) {
-    if (isAuthenticated) {
-      action();
-      return;
-    }
-
-    setAuthError("");
-    setAuthPrompt(true);
-  }
 
   if (isCheckingAuth) {
   return (
@@ -769,7 +753,7 @@ function handleLogout() {
                   </div>
                   <button
                     className="text-button"
-                    onClick={() => setActivePage("Study Materials")}
+                    onClick={() => setActivePage("Browse courses")}
                   >
                     Browse all <span>→</span>
                   </button>
@@ -822,18 +806,6 @@ function handleLogout() {
             <BrowseCourses
               selectedCode={browseCourse}
               onSelect={setBrowseCourse}
-              onUpload={() =>
-                requireAuth(() => {
-                  setActivePage("Study Materials");
-                  setOpenUpload(true);
-                })
-              }
-            />
-          )}
-          {currentPage === "Study Materials" && (
-            <StudyMaterials
-              autoOpen={openUpload}
-              onOpened={() => setOpenUpload(false)}
               canUpload={!isGuest}
               onRequireAuth={() => {
                 setAuthError("");
