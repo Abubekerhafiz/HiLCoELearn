@@ -9,7 +9,8 @@ const {
 
 const protect = require("../middleware/authMiddleware");
 
-router.get("/", protect, getCourses);
+// Reading the catalogue is public; adding to it still needs an account.
+router.get("/", getCourses);
 
 router.post("/", protect, createCourse);
 

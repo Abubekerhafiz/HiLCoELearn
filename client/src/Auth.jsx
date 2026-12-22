@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 
-function Auth({ onSubmit, error, loading }) {
+function Auth({ onSubmit, error, loading, onBack }) {
   const [isSignUp, setIsSignUp] = useState(false);
 
   const [name, setName] = useState("");
@@ -105,9 +105,16 @@ function Auth({ onSubmit, error, loading }) {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[var(--color-primary)] px-4 py-3 font-semibold text-white transition-opacity hover:opacity-90"
+              disabled={loading}
+              className="w-full rounded-xl bg-[var(--color-primary)] px-4 py-3 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {isSignUp ? "Create account" : "Sign in"}
+              {loading
+                ? isSignUp
+                  ? "Creating account..."
+                  : "Signing in..."
+                : isSignUp
+                  ? "Create account"
+                  : "Sign in"}
             </button>
 
           </form>
@@ -125,6 +132,18 @@ function Auth({ onSubmit, error, loading }) {
               {isSignUp ? "Sign in" : "Sign up"}
             </button>
           </p>
+
+          {/* Reading the library never needs an account, so a guest who
+              wandered in by accident must always have a way out. */}
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="mt-4 w-full rounded-xl border border-[var(--color-border)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            >
+              ← Keep browsing without an account
+            </button>
+          )}
         </div>
 
         <p className="mt-7 text-center text-xs text-[var(--color-text-muted)]">

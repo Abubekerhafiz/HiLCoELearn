@@ -22,6 +22,13 @@ import StudySessions from "./components/StudySessions";
 import BrowseCourses from "./components/BrowseCourses";
 import { materialIcons } from "./fileIcons";
 
+// Reading the library is public, so these requests only carry a token
+// when there is one. Sending "Bearer null" is worse than sending none.
+function readHeaders() {
+  const token = localStorage.getItem("hilcoelearn-token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -31,6 +38,9 @@ function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [openUpload, setOpenUpload] = useState(false);
   const [browseCourse, setBrowseCourse] = useState("");
+  // Set when a guest asks for something that needs an account, so the
+  // sign-in screen can be shown without throwing away the library.
+  const [authPrompt, setAuthPrompt] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState( () => window.innerWidth >= 768);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -131,19 +141,11 @@ useEffect(() => {
  }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-
     async function fetchMaterials() {
       try {
-        const token = localStorage.getItem("hilcoelearn-token");
-
         const response = await fetch(
           "http://localhost:5000/api/study-materials",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+          { headers: readHeaders() }
         );
 
         if (!response.ok) {
@@ -159,19 +161,13 @@ useEffect(() => {
     }
 
     fetchMaterials();
-  }, [isAuthenticated]);
+  }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-
     async function fetchCourses() {
       try {
-        const token = localStorage.getItem("hilcoelearn-token");
-
         const response = await fetch("http://localhost:5000/api/courses", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: readHeaders(),
         });
 
         if (!response.ok) {
@@ -187,7 +183,7 @@ useEffect(() => {
     }
 
     fetchCourses();
-  }, [isAuthenticated]);
+  }, []);
 
   const filteredMaterials = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -367,6 +363,36 @@ async function addTask(event) {
     month: "long",
     year: "numeric",
   });
+
+  // The library is open to everyone; tasks, sessions and the dashboard
+  // belong to a signed-in student, so a guest is held to the two public
+  // pages no matter what state is left over from a previous visit.
+  const isGuest = !isAuthenticated;
+  const navItems = [
+    ["Dashboard", Home01Icon, true],
+    ["Browse courses", Folder01Icon, false],
+    ["Study Materials", BookOpen01Icon, false],
+    ["My Tasks", Task01Icon, true],
+    ["Study Sessions", Clock01Icon, true],
+  ].filter(([, , needsAccount]) => !isGuest || !needsAccount);
+
+  const allowedPages = navItems.map(([page]) => page);
+  const currentPage = allowedPages.includes(activePage)
+    ? activePage
+    : "Browse courses";
+
+  // Anything that writes needs an account; guests get the sign-in screen
+  // and come back to the page they were on.
+  function requireAuth(action) {
+    if (isAuthenticated) {
+      action();
+      return;
+    }
+
+    setAuthError("");
+    setAuthPrompt(true);
+  }
+
   if (isCheckingAuth) {
   return (
     <div className="flex min-h-screen items-center justify-center">
@@ -375,12 +401,18 @@ async function addTask(event) {
   );
 }
 
-if (!isAuthenticated) {
+// Reading the library never needs an account, so the sign-in screen is
+// only shown when a guest asks for something that actually does.
+if (authPrompt) {
   return (
     <Auth
       onSubmit={handleAuthSubmit}
       error={authError}
       loading={isLoading}
+      onBack={() => {
+        setAuthError("");
+        setAuthPrompt(false);
+      }}
     />
   );
 }
@@ -455,6 +487,8 @@ async function handleAuthSubmit(formData) {
 
     // Show dashboard
     setIsAuthenticated(true);
+    setAuthPrompt(false);
+    setAuthError("");
 
   } catch (error) {
     setAuthError(error.message);
@@ -467,6 +501,10 @@ function handleLogout() {
   setUser(null);
   setIsAuthenticated(false);
   setAuthError("");
+  setAuthPrompt(false);
+  // Signing out drops you at the library, not at a personal page that
+  // is no longer yours.
+  setActivePage("Browse courses");
 }
   return (
     <div className="app-shell" data-theme={theme}>
@@ -489,7 +527,7 @@ function handleLogout() {
   <a
     className="mb-12 ml-[5px] flex items-center gap-3 text-[var(--color-text)]  no-underline"
     href="#dashboard"
-    onClick={() => setActivePage("Dashboard")}
+    onClick={() => setActivePage(isGuest ? "Browse courses" : "Dashboard")}
   >
    <span className="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-[var(--color-primary)] text-[23px] font-extrabold text-white">
     H
@@ -507,17 +545,11 @@ function handleLogout() {
   </p>
 
   <nav className="grid gap-2">
-    {[
-      ["Dashboard", Home01Icon],
-      ["Browse courses", Folder01Icon],
-      ["Study Materials", BookOpen01Icon],
-      ["My Tasks", Task01Icon],
-      ["Study Sessions", Clock01Icon],
-    ].map(([page, icon]) => (
+    {navItems.map(([page, icon]) => (
       <button
         key={page}
         className={`flex w-full items-center gap-[13px] rounded-[10px] border-0 px-[14px] py-[13px] text-left text-[13px] transition-colors ${
-          activePage === page
+          currentPage === page
             ? "bg-[var(--color-primary)] font-semibold text-[var(--color-background)]"
             :"bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-text)]"
         }`}
@@ -541,6 +573,20 @@ function handleLogout() {
   </nav>
 
   <div className="mt-auto">
+    {isGuest ? (
+      // Guests can read everything; only writing needs an account.
+      <button
+        type="button"
+        onClick={() => {
+          setAuthError("");
+          setAuthPrompt(true);
+        }}
+        className="flex w-full items-center justify-center rounded-xl border border-[var(--color-border)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+      >
+        Sign in
+      </button>
+    ) : (
+      <>
    <div className="flex items-center gap-[11px] border-t border-[var(--color-border)] px-[2px] pt-4">
   <div className="grid size-[37px] shrink-0 place-items-center rounded-full bg-[var(--color-primary-light)] font-bold text-[var(--color-primary)]">
    {user?.name?.charAt(0).toUpperCase() || "S"}
@@ -560,6 +606,8 @@ function handleLogout() {
   </span>
   <span>Sign out</span>
 </button>
+      </>
+    )}
   </div>
 </aside>
  {sidebarOpen && (
@@ -599,7 +647,7 @@ function handleLogout() {
       </button>
         </header>
         <div className="page-content">
-          {activePage === "Dashboard" && (
+          {currentPage === "Dashboard" && (
             <>
               <section className="welcome-section">
                 <div>
@@ -770,24 +818,31 @@ function handleLogout() {
             </>
           )}
 
-          {activePage === "Browse courses" && (
+          {currentPage === "Browse courses" && (
             <BrowseCourses
               selectedCode={browseCourse}
               onSelect={setBrowseCourse}
-              onUpload={() => {
-                setActivePage("Study Materials");
-                setOpenUpload(true);
-              }}
+              onUpload={() =>
+                requireAuth(() => {
+                  setActivePage("Study Materials");
+                  setOpenUpload(true);
+                })
+              }
             />
           )}
-          {activePage === "Study Materials" && (
+          {currentPage === "Study Materials" && (
             <StudyMaterials
               autoOpen={openUpload}
               onOpened={() => setOpenUpload(false)}
+              canUpload={!isGuest}
+              onRequireAuth={() => {
+                setAuthError("");
+                setAuthPrompt(true);
+              }}
             />
           )}
-          {activePage === "Study Sessions" && <StudySessions />}
-          {activePage === "My Tasks" && (
+          {currentPage === "Study Sessions" && <StudySessions />}
+          {currentPage === "My Tasks" && (
             <section className="content-section page-section">
               <h1>My study tasks</h1>
               <p className="welcome-text">

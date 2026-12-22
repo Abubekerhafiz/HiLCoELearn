@@ -4,7 +4,19 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Download01Icon, File01Icon } from "@hugeicons/core-free-icons";
 import { materialIcons } from "../fileIcons";
 
-function StudyMaterials({ autoOpen = false, onOpened = () => {} }) {
+// The library reads are public, so a token is only attached when there
+// is one to attach.
+function readHeaders() {
+  const token = localStorage.getItem("hilcoelearn-token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function StudyMaterials({
+    autoOpen = false,
+    onOpened = () => {},
+    canUpload = true,
+    onRequireAuth = () => {},
+}) {
     // Arriving from "Browse courses" -> "Be the first to upload" lands on
     // an open form. This component remounts each time the page changes,
     // so the prop can seed the state directly instead of an effect.
@@ -22,15 +34,9 @@ function StudyMaterials({ autoOpen = false, onOpened = () => {} }) {
     }, [autoOpen, onOpened]);
       async function handleDownload(materialId, originalName) {
     try {
-      const token = localStorage.getItem("hilcoelearn-token");
-
       const response = await fetch(
         `http://localhost:5000/api/study-materials/${materialId}/download`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        { headers: readHeaders() }
       );
 
       if (!response.ok) {
@@ -85,11 +91,7 @@ function StudyMaterials({ autoOpen = false, onOpened = () => {} }) {
     // Refresh the materials displayed on the page.
     const materialsResponse = await fetch(
       "http://localhost:5000/api/study-materials",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
+      { headers: readHeaders() }
     );
 
     if (!materialsResponse.ok) {
@@ -128,15 +130,9 @@ function StudyMaterials({ autoOpen = false, onOpened = () => {} }) {
   useEffect(() => {
     async function fetchMaterials() {
       try {
-        const token = localStorage.getItem("hilcoelearn-token");
-
         const response = await fetch(
           "http://localhost:5000/api/study-materials",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+          { headers: readHeaders() }
         );
 
         if (!response.ok) {
@@ -159,12 +155,8 @@ function StudyMaterials({ autoOpen = false, onOpened = () => {} }) {
   useEffect(() => {
     async function fetchCourses() {
       try {
-        const token = localStorage.getItem("hilcoelearn-token");
-
         const response = await fetch("http://localhost:5000/api/courses", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: readHeaders(),
         });
 
         if (!response.ok) {
@@ -287,12 +279,24 @@ const filteredMaterials = materials
      <button
        className="upload-material-button"
        onClick={() => {
+         // Reading is open to everyone; sharing needs an account, so a
+         // guest is sent to sign in instead of shown a form that will
+         // fail on submit.
+         if (!canUpload) {
+           onRequireAuth();
+           return;
+         }
+
          setShowUploadForm(!showUploadForm);
          setUploadError("");
          setUploadSuccess("");
        }}
      >
-       {showUploadForm ? "Cancel upload" : "+ Upload material"}
+       {canUpload
+         ? showUploadForm
+           ? "Cancel upload"
+           : "+ Upload material"
+         : "Sign in to upload"}
      </button>
     </div>
 

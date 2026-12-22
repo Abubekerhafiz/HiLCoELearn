@@ -110,7 +110,9 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
 });
 
 
-router.get("/", protect, async (req, res) => {
+// The library is the product, so reading it never requires an account.
+// Uploads still do: `protect` stays on the POST route below.
+router.get("/", async (req, res) => {
     try {
         const { courseCode, materialType } = req.query;
 
@@ -139,7 +141,7 @@ router.get("/", protect, async (req, res) => {
 });
 
 
-router.get("/:id/download", protect, async (req, res) => {
+router.get("/:id/download", async (req, res) => {
     try {
         // Find the material in MongoDB
         const material = await StudyMaterial.findById(req.params.id);

@@ -11,6 +11,13 @@ import { materialIcons } from "../fileIcons";
 
 const MATERIAL_TYPES = ["Notes", "Slides", "Past exam", "Lab", "Other"];
 
+// The library reads are public, so a token is only attached when there
+// is one to attach.
+function readHeaders() {
+  const token = localStorage.getItem("hilcoelearn-token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 // The shared library, organised the way a student actually looks for
 // things: pick a course, then pick the kind of material.
 function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
@@ -22,8 +29,7 @@ function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
   useEffect(() => {
     async function load() {
       try {
-        const token = localStorage.getItem("hilcoelearn-token");
-        const headers = { Authorization: `Bearer ${token}` };
+        const headers = readHeaders();
 
         const [coursesResponse, materialsResponse] = await Promise.all([
           fetch("http://localhost:5000/api/courses", { headers }),
@@ -70,11 +76,9 @@ function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
 
   async function handleDownload(materialId, originalName) {
     try {
-      const token = localStorage.getItem("hilcoelearn-token");
-
       const response = await fetch(
         `http://localhost:5000/api/study-materials/${materialId}/download`,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: readHeaders() }
       );
 
       if (!response.ok) {
