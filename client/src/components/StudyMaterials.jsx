@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Download01Icon, File01Icon } from "@hugeicons/core-free-icons";
 import { materialIcons } from "../fileIcons";
+import PreviewModal from "./PreviewModal";
+
+const API_BASE = "http://localhost:5000";
+
+// Only these can be drawn by a browser, so only these offer a preview.
+const PREVIEWABLE = new Set(["Image", "PDF"]);
 
 // The library reads are public, so a token is only attached when there
 // is one to attach.
@@ -116,6 +122,12 @@ function StudyMaterials({
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortOrder, setSortOrder] = useState("newest");
+  // What kind of material it is (notes, past exam...) and which year it
+  // belongs to. Both default to showing everything.
+  const [selectedType, setSelectedType] = useState("All");
+  const [selectedYear, setSelectedYear] = useState("All");
+  // The material whose file is open in the preview dialog, if any.
+  const [previewMaterial, setPreviewMaterial] = useState(null);
 
   // The course catalogue: uploading picks from this list instead of
   // typing a course name, so one course can never be spelled two ways.
@@ -227,6 +239,12 @@ function StudyMaterials({
     }
   }
 
+// Only the years that actually exist in the library are offered, so the
+// filter never shows an option that returns nothing.
+const availableYears = [
+  ...new Set(materials.map((material) => material.year).filter(Boolean)),
+].sort((a, b) => b - a);
+
 const filteredMaterials = materials
   .filter((material) => {
     const search = searchTerm.toLowerCase();
@@ -240,7 +258,16 @@ const filteredMaterials = materials
       selectedCategory === "All" ||
       material.category === selectedCategory;
 
-    return matchesSearch && matchesCategory;
+    const matchesType =
+      selectedType === "All" || material.materialType === selectedType;
+
+    // A material uploaded without a year is still listed under "All
+    // years"; it simply belongs to no particular year.
+    const matchesYear =
+      selectedYear === "All" ||
+      String(material.year ?? "") === selectedYear;
+
+    return matchesSearch && matchesCategory && matchesType && matchesYear;
   })
   .sort((a, b) => {
     if (sortOrder === "newest") {
@@ -320,6 +347,19 @@ const filteredMaterials = materials
     onChange={(event) => setSearchTerm(event.target.value)}
   />
 
+  <select
+    className="materials-filter"
+    value={selectedType}
+    onChange={(event) => setSelectedType(event.target.value)}
+  >
+    <option value="All">All types</option>
+    <option value="Notes">Notes</option>
+    <option value="Slides">Slides</option>
+    <option value="Past exam">Past exam</option>
+    <option value="Lab">Lab</option>
+    <option value="Other">Other</option>
+  </select>
+
    <select
     className="materials-filter"
     value={selectedCategory}
@@ -331,6 +371,23 @@ const filteredMaterials = materials
     <option value="Document">Documents</option>
     <option value="Image">Images</option>
     </select>
+
+    {/* Only shown once at least one material carries a year, so the
+        filter never offers a choice that returns nothing. */}
+    {availableYears.length > 0 && (
+      <select
+        className="materials-filter"
+        value={selectedYear}
+        onChange={(event) => setSelectedYear(event.target.value)}
+      >
+        <option value="All">All years</option>
+        {availableYears.map((year) => (
+          <option key={year} value={year}>
+            {year}
+          </option>
+        ))}
+      </select>
+    )}
 
    <select
     className="materials-sort"
@@ -405,6 +462,20 @@ const filteredMaterials = materials
           <option value="Lab">Lab</option>
           <option value="Other">Other</option>
         </select>
+      </div>
+
+      <div className="form-group">
+        <label>Year (optional)</label>
+        <input
+          name="year"
+          type="number"
+          min="1900"
+          max="2100"
+          placeholder="e.g. 2024"
+        />
+        <small>
+          The year of the exam or lecture, not the day you uploaded it.
+        </small>
       </div>
 
       <div className="form-group">
@@ -520,6 +591,21 @@ const filteredMaterials = materials
                 size={38}
                 strokeWidth={1.6}
                 />
+
+              {/* Images show the file itself so the grid can be scanned
+                  by eye. It sits over the icon, which stays as the
+                  fallback if the image fails to load. */}
+              {material.category === "Image" && (
+                <img
+                  className="file-thumbnail"
+                  src={`${API_BASE}/api/study-materials/${material._id}/file`}
+                  alt=""
+                  loading="lazy"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
             </div>
 
             <div className="resource-details">
@@ -540,17 +626,34 @@ const filteredMaterials = materials
               <span>{new Date(material.createdAt).toLocaleDateString()}</span>
             </div>
 
-           <button
-            className="download-button"
-            onClick={() => handleDownload(material._id, material.originalName)}
-        >
-            <HugeiconsIcon icon={Download01Icon} size={18} />
-            <span>Download</span>
-           </button>
+           <div className="card-actions">
+             {PREVIEWABLE.has(material.category) && (
+               <button
+                 type="button"
+                 className="preview-button"
+                 onClick={() => setPreviewMaterial(material)}
+               >
+                 Preview
+               </button>
+             )}
+
+             <button
+               className="download-button"
+               onClick={() => handleDownload(material._id, material.originalName)}
+             >
+               <HugeiconsIcon icon={Download01Icon} size={18} />
+               <span>Download</span>
+             </button>
+           </div>
             </div>
           </article>
         ))}
       </div>
+
+      <PreviewModal
+        material={previewMaterial}
+        onClose={() => setPreviewMaterial(null)}
+      />
 
      {filteredMaterials.length === 0 && (
   <div className="empty-state">

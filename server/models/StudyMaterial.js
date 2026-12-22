@@ -41,6 +41,15 @@ const studyMaterialSchema = new mongoose.Schema(
             required: true
         },
 
+        // The year the material belongs to (the year of the exam or the
+        // lecture), not the year it was uploaded. Optional, because a
+        // student often does not know it and should not be blocked.
+        year: {
+            type: Number,
+            min: 1900,
+            max: 2100
+        },
+
         originalName: {
             type: String,
             required: true

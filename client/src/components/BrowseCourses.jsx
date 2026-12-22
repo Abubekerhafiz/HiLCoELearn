@@ -8,6 +8,12 @@ import {
   File01Icon,
 } from "@hugeicons/core-free-icons";
 import { materialIcons } from "../fileIcons";
+import PreviewModal from "./PreviewModal";
+
+const API_BASE = "http://localhost:5000";
+
+// Only these can be drawn by a browser, so only these offer a preview.
+const PREVIEWABLE = new Set(["Image", "PDF"]);
 
 const MATERIAL_TYPES = ["Notes", "Slides", "Past exam", "Lab", "Other"];
 
@@ -25,6 +31,8 @@ function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
   const [materials, setMaterials] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  // The material whose file is open in the preview dialog, if any.
+  const [previewMaterial, setPreviewMaterial] = useState(null);
 
   useEffect(() => {
     async function load() {
@@ -193,6 +201,20 @@ function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
                         size={38}
                         strokeWidth={1.6}
                       />
+
+                      {/* The real image over the placeholder icon, so a
+                          card never goes blank if it fails to load. */}
+                      {material.category === "Image" && (
+                        <img
+                          className="file-thumbnail"
+                          src={`${API_BASE}/api/study-materials/${material._id}/file`}
+                          alt=""
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                        />
+                      )}
                     </div>
 
                     <div className="resource-details">
@@ -209,15 +231,27 @@ function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
                         </span>
                       </div>
 
-                      <button
-                        className="download-button"
-                        onClick={() =>
-                          handleDownload(material._id, material.originalName)
-                        }
-                      >
-                        <HugeiconsIcon icon={Download01Icon} size={18} />
-                        <span>Download</span>
-                      </button>
+                      <div className="card-actions">
+                        {PREVIEWABLE.has(material.category) && (
+                          <button
+                            type="button"
+                            className="preview-button"
+                            onClick={() => setPreviewMaterial(material)}
+                          >
+                            Preview
+                          </button>
+                        )}
+
+                        <button
+                          className="download-button"
+                          onClick={() =>
+                            handleDownload(material._id, material.originalName)
+                          }
+                        >
+                          <HugeiconsIcon icon={Download01Icon} size={18} />
+                          <span>Download</span>
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}
@@ -225,6 +259,11 @@ function BrowseCourses({ onUpload, selectedCode = "", onSelect = () => {} }) {
             </section>
           ))
         )}
+
+        <PreviewModal
+          material={previewMaterial}
+          onClose={() => setPreviewMaterial(null)}
+        />
       </section>
     );
   }

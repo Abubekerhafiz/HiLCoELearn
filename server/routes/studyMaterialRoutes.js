@@ -24,7 +24,7 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
     };
 
     try {
-        const { title, courseCode, materialType, description } = req.body;
+        const { title, courseCode, materialType, description, year } = req.body;
 
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
@@ -38,6 +38,24 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
             return res.status(400).json({
                 message: "Title, course and material type are required"
             });
+        }
+
+        // The year is optional, but when it is given it has to be a
+        // real year rather than whatever the field happens to contain.
+        let materialYear = null;
+
+        if (year !== undefined && year !== null && String(year).trim() !== "") {
+            const parsedYear = Number(year);
+
+            if (!Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+                discardFiles();
+
+                return res.status(400).json({
+                    message: "Please enter a valid year, for example 2024"
+                });
+            }
+
+            materialYear = parsedYear;
         }
 
         if (!MATERIAL_TYPES.includes(materialType)) {
@@ -77,7 +95,7 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
                 category = "Image";
             }
 
-            const material = await StudyMaterial.create({
+            const materialData = {
                 title: title.trim(),
                 course: course.name,
                 courseCode: course.code,
@@ -89,7 +107,15 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
                 mimeType: file.mimetype,
                 fileSize: file.size,
                 uploader: req.user.id
-            });
+            };
+
+            // Only set the year when one was actually given, so an
+            // omitted year stays absent rather than becoming null.
+            if (materialYear !== null) {
+                materialData.year = materialYear;
+            }
+
+            const material = await StudyMaterial.create(materialData);
 
             materials.push(material);
         }
@@ -114,7 +140,7 @@ router.post("/", protect, upload.array("files", 10), async (req, res) => {
 // Uploads still do: `protect` stays on the POST route below.
 router.get("/", async (req, res) => {
     try {
-        const { courseCode, materialType } = req.query;
+        const { courseCode, materialType, year } = req.query;
 
         const filter = {};
 
@@ -124,6 +150,18 @@ router.get("/", async (req, res) => {
 
         if (materialType) {
             filter.materialType = materialType;
+        }
+
+        if (year !== undefined && year !== "") {
+            const parsedYear = Number(year);
+
+            if (!Number.isInteger(parsedYear)) {
+                return res.status(400).json({
+                    message: "Please enter a valid year, for example 2024"
+                });
+            }
+
+            filter.year = parsedYear;
         }
 
         const materials = await StudyMaterial.find(filter)
@@ -136,6 +174,67 @@ router.get("/", async (req, res) => {
         console.error(error);
         res.status(500).json({
             message: "Failed to retrieve study materials"
+        });
+    }
+});
+
+
+// Extensions a browser can render by itself. Anything else (PPT, DOC)
+// is forced to download rather than served inline, so an uploaded file
+// can never be interpreted as a page on this origin.
+const INLINE_EXTENSIONS = new Set([".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
+
+const uploadsDir = path.join(__dirname, "../uploads");
+
+// Resolve a stored filename inside the uploads folder, or null if it
+// tries to point anywhere else.
+function resolveUpload(filename) {
+    if (
+        !filename ||
+        filename.includes("..") ||
+        filename.includes("/") ||
+        filename.includes("\\")
+    ) {
+        return null;
+    }
+
+    return path.join(uploadsDir, filename);
+}
+
+
+// The file itself, served so the browser can render it in a preview.
+// Public: the library is readable without an account.
+router.get("/:id/file", async (req, res) => {
+    try {
+        const material = await StudyMaterial.findById(req.params.id);
+
+        if (!material) {
+            return res.status(404).json({
+                message: "Study material not found"
+            });
+        }
+
+        const filePath = resolveUpload(material.filename);
+
+        if (!filePath || !fs.existsSync(filePath)) {
+            return res.status(404).json({
+                message: "File not found on server"
+            });
+        }
+
+        // Never let the browser guess the type of a stored file.
+        res.setHeader("X-Content-Type-Options", "nosniff");
+
+        if (INLINE_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
+            return res.sendFile(filePath);
+        }
+
+        res.download(filePath, material.originalName);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Failed to load study material"
         });
     }
 });
