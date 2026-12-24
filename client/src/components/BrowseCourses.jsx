@@ -10,6 +10,7 @@ import {
 import { materialIcons } from "../fileIcons";
 import PreviewModal from "./PreviewModal";
 import UploadMaterial from "./UploadMaterial";
+import downloadMaterial from "../downloadFile";
 
 const API_BASE = "http://localhost:5000";
 
@@ -25,10 +26,10 @@ function readHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-// One material card, shared by the course detail and the flat search
-// results. The type badge only shows in the flat list, where a card can
-// be any kind from any course.
-function MaterialCard({ material, showType = false, onPreview, onDownload }) {
+// One material card, shared by the course detail, the flat search
+// results and the dashboard's recent list. The type badge only shows in
+// the flat list, where a card can be any kind from any course.
+export function MaterialCard({ material, showType = false, onPreview, onDownload }) {
   return (
     <article className="resource-card">
       <div className="file-illustration">
@@ -95,12 +96,15 @@ function MaterialCard({ material, showType = false, onPreview, onDownload }) {
 // The shared library, organised the way a student actually looks for
 // things: pick a course, then pick the kind of material. A search or a
 // filter switches the same page to flat results across every course, so
-// one page answers both questions.
+// one page answers both questions. The dashboard hands over the query
+// its quick search carried and asks for the upload form to be opened.
 function BrowseCourses({
   selectedCode = "",
   onSelect = () => {},
   canUpload = true,
   onRequireAuth = () => {},
+  initialQuery = "",
+  uploadRequest = 0,
 }) {
   const [courses, setCourses] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -110,15 +114,20 @@ function BrowseCourses({
   const [previewMaterial, setPreviewMaterial] = useState(null);
 
   // Cross-course search and filters. All defaults mean "no query", so
-  // the course grid stays until one of them changes.
-  const [searchTerm, setSearchTerm] = useState("");
+  // the course grid stays until one of them changes. This page remounts
+  // on every visit, so a query from the dashboard's quick search seeds
+  // the box exactly once.
+  const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedYear, setSelectedYear] = useState("All");
   const [sortOrder, setSortOrder] = useState("newest");
 
-  // The upload form and the banner it shows once it succeeds.
-  const [uploadOpen, setUploadOpen] = useState(false);
+  // The upload form and the banner it shows once it succeeds. Opened
+  // straight away when the dashboard's "Share" brought the student here.
+  const [uploadOpen, setUploadOpen] = useState(
+    uploadRequest > 0 && canUpload
+  );
   const [notice, setNotice] = useState("");
 
   // Bumped after an upload so the effect below refetches the library.
@@ -255,32 +264,6 @@ function BrowseCourses({
     setSortOrder("newest");
   }
 
-  async function handleDownload(materialId, originalName) {
-    try {
-      const response = await fetch(
-        `http://localhost:5000/api/study-materials/${materialId}/download`,
-        { headers: readHeaders() }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to download file");
-      }
-
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = originalName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch (downloadError) {
-      alert(downloadError.message);
-    }
-  }
-
   const uploadButton = (
     <button className="upload-material-button" onClick={requestUpload}>
       {canUpload
@@ -385,7 +368,7 @@ function BrowseCourses({
                     key={material._id}
                     material={material}
                     onPreview={setPreviewMaterial}
-                    onDownload={handleDownload}
+                    onDownload={downloadMaterial}
                   />
                 ))}
               </div>
@@ -500,7 +483,7 @@ function BrowseCourses({
                 material={material}
                 showType
                 onPreview={setPreviewMaterial}
-                onDownload={handleDownload}
+                onDownload={downloadMaterial}
               />
             ))}
           </div>

@@ -5,8 +5,6 @@ import {
   Task01Icon,
   Clock01Icon,
   File01Icon,
-  CheckmarkCircle01Icon,
-  Compass01Icon,
   Search01Icon,
   Logout01Icon,
   Menu01Icon,
@@ -17,8 +15,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import "./App.css";
 import Auth from "./Auth";
 import StudySessions from "./components/StudySessions";
-import BrowseCourses from "./components/BrowseCourses";
-import { materialIcons } from "./fileIcons";
+import BrowseCourses, { MaterialCard } from "./components/BrowseCourses";
+import downloadMaterial from "./downloadFile";
+import PreviewModal from "./components/PreviewModal";
 
 // Reading the library is public, so these requests only carry a token
 // when there is one. Sending "Bearer null" is worse than sending none.
@@ -27,20 +26,39 @@ function readHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+// What the sign-in screen promises to open, per page a guest asked for.
+const PAGE_REASONS = {
+  Dashboard: "your dashboard",
+  "My Tasks": "your tasks",
+  "Study Sessions": "your study sessions",
+};
+
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState("");
   const [isLoading, setIsLoading] = useState(false); 
+  // The dashboard is the landing page for everyone; the library sits
+  // right below it in the sidebar.
   const [activePage, setActivePage] = useState("Dashboard");
   const [browseCourse, setBrowseCourse] = useState("");
   // Set when a guest asks for something that needs an account, so the
   // sign-in screen can be shown without throwing away the library.
   const [authPrompt, setAuthPrompt] = useState(false);
+  // The page a guest asked for before the sign-in screen appeared; it
+  // is opened once they are signed in.
+  const [pendingPage, setPendingPage] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState( () => window.innerWidth >= 768);
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
+  // The dashboard quick search seeds the query Browse courses opens
+  // with; "Share" bumps uploadRequest so Browse opens its upload form.
+  const [heroQuery, setHeroQuery] = useState("");
+  const [browseQuery, setBrowseQuery] = useState("");
+  const [uploadRequest, setUploadRequest] = useState(0);
+  // The signed-in student's sessions, for the "Your week" block.
+  const [sessions, setSessions] = useState([]);
+  // The material whose file is open in the preview dialog, if any.
+  const [previewMaterial, setPreviewMaterial] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [courses, setCourses] = useState([]);
@@ -182,22 +200,46 @@ useEffect(() => {
     fetchCourses();
   }, []);
 
-  const filteredMaterials = useMemo(() => {
-    const query = search.toLowerCase().trim();
+  useEffect(() => {
+    if (!isAuthenticated) return;
 
-    return materials.filter((material) => {
-      const matchesSearch =
-        material.title.toLowerCase().includes(query) ||
-        material.course.toLowerCase().includes(query) ||
-        material.courseCode.toLowerCase().includes(query) ||
-        (material.uploader?.name || "").toLowerCase().includes(query);
+    async function fetchSessions() {
+      try {
+        const token = localStorage.getItem("hilcoelearn-token");
 
-      const matchesCategory =
-        activeCategory === "All" || material.category === activeCategory;
+        const response = await fetch(
+          "http://localhost:5000/api/study-sessions",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
 
-      return matchesSearch && matchesCategory;
-    });
-  }, [materials, search, activeCategory]);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch study sessions");
+        }
+
+        setSessions(
+          Array.isArray(data.studySessions) ? data.studySessions : []
+        );
+      } catch (error) {
+        console.error("Error fetching sessions:", error);
+      }
+    }
+
+    fetchSessions();
+  }, [isAuthenticated]);
+
+  const recentMaterials = useMemo(
+    () =>
+      [...materials]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, 3),
+    [materials]
+  );
 
   async function toggleTask(taskId) {
   const selectedTask = tasks.find((task) => task.id === taskId);
@@ -352,7 +394,26 @@ async function addTask(event) {
 }
 
 
-  const completedTasks = tasks.filter((task) => task.done).length;
+  // "Your week": everything logged since Monday morning, local time.
+  const now = new Date();
+  const weekStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - ((now.getDay() + 6) % 7)
+  );
+  const weekSessions = sessions.filter(
+    (session) => new Date(session.date) >= weekStart
+  );
+  const weekMinutes = weekSessions.reduce(
+    (total, session) => total + Number(session.duration || 0),
+    0
+  );
+
+  // Courses nobody has shared for yet — the dashboard's invitation to
+  // contribute.
+  const emptyCourses = courses.filter(
+    (course) => course.materialCount === 0
+  );
 
   const todayLabel = new Date().toLocaleDateString("en-GB", {
     weekday: "long",
@@ -361,21 +422,26 @@ async function addTask(event) {
     year: "numeric",
   });
 
-  // The library is open to everyone; tasks, sessions and the dashboard
-  // belong to a signed-in student, so a guest is held to the public
-  // library no matter what state is left over from a previous visit.
+  const firstName = user?.name?.split(" ")[0] || "there";
+
+  // The dashboard is the landing page and comes first in the sidebar.
+  // The library is open to everyone; only the two purely personal
+  // pages ask a guest to sign in, while the dashboard shows a
+  // sign-in card where its personal data would be.
   const isGuest = !isAuthenticated;
   const navItems = [
-    ["Dashboard", Home01Icon, true],
+    ["Dashboard", Home01Icon, false],
     ["Browse courses", Folder01Icon, false],
     ["My Tasks", Task01Icon, true],
     ["Study Sessions", Clock01Icon, true],
-  ].filter(([, , needsAccount]) => !isGuest || !needsAccount);
+  ];
 
-  const allowedPages = navItems.map(([page]) => page);
-  const currentPage = allowedPages.includes(activePage)
-    ? activePage
-    : "Browse courses";
+  const currentPage = activePage;
+
+  // Why the sign-in screen is up, in the guest's own words.
+  const authReason = PAGE_REASONS[pendingPage]
+    ? `Sign in to open ${PAGE_REASONS[pendingPage]}.`
+    : "";
 
   if (isCheckingAuth) {
   return (
@@ -386,15 +452,18 @@ async function addTask(event) {
 }
 
 // Reading the library never needs an account, so the sign-in screen is
-// only shown when a guest asks for something that actually does.
+// only shown when a guest asks for something that actually does — and
+// it says what they are signing in for.
 if (authPrompt) {
   return (
     <Auth
       onSubmit={handleAuthSubmit}
       error={authError}
       loading={isLoading}
+      reason={authReason}
       onBack={() => {
         setAuthError("");
+        setPendingPage("");
         setAuthPrompt(false);
       }}
     />
@@ -469,10 +538,16 @@ async function handleAuthSubmit(formData) {
     // Save the user's information
     setUser(loginData.user);
 
-    // Show dashboard
     setIsAuthenticated(true);
     setAuthPrompt(false);
     setAuthError("");
+    // Open the page the guest asked for. Prompts that came from the
+    // library itself (like "sign in to upload") carry no pending page,
+    // so the student stays right where they were.
+    if (pendingPage) {
+      setActivePage(pendingPage);
+    }
+    setPendingPage("");
 
   } catch (error) {
     setAuthError(error.message);
@@ -484,12 +559,44 @@ function handleLogout() {
   localStorage.removeItem("hilcoelearn-token");
   setUser(null);
   setIsAuthenticated(false);
+  // Personal data leaves with the student: nothing of theirs stays on
+  // screen for a guest or the next account signed in on this device.
+  setTasks([]);
+  setSessions([]);
   setAuthError("");
+  setPendingPage("");
   setAuthPrompt(false);
   // Signing out drops you at the library, not at a personal page that
   // is no longer yours.
+  setUploadRequest(0);
   setActivePage("Browse courses");
 }
+
+  // Every trip to Browse courses from the dashboard starts clean; only
+  // the quick search carries a query over.
+  function goBrowse(courseCode = "") {
+    setBrowseQuery("");
+    setBrowseCourse(courseCode);
+    setUploadRequest(0);
+    setActivePage("Browse courses");
+  }
+
+  // "Share" on an empty course: open that course and its upload form.
+  // A guest gets the sign-in prompt instead of a form they cannot use,
+  // and stays in the library once signed in.
+  function shareCourse(courseCode) {
+    if (isGuest) {
+      setPendingPage("");
+      setAuthError("");
+      setAuthPrompt(true);
+      return;
+    }
+
+    setBrowseQuery("");
+    setBrowseCourse(courseCode);
+    setUploadRequest((count) => count + 1);
+    setActivePage("Browse courses");
+  }
   return (
     <div className="app-shell" data-theme={theme}>
 <aside
@@ -511,7 +618,7 @@ function handleLogout() {
   <a
     className="mb-12 ml-[5px] flex items-center gap-3 text-[var(--color-text)]  no-underline"
     href="#dashboard"
-    onClick={() => setActivePage(isGuest ? "Browse courses" : "Dashboard")}
+    onClick={() => setActivePage("Browse courses")}
   >
    <span className="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-[var(--color-primary)] text-[23px] font-extrabold text-white">
     H
@@ -529,7 +636,7 @@ function handleLogout() {
   </p>
 
   <nav className="grid gap-2">
-    {navItems.map(([page, icon]) => (
+    {navItems.map(([page, icon, needsAccount]) => (
       <button
         key={page}
         className={`flex w-full items-center gap-[13px] rounded-[10px] border-0 px-[14px] py-[13px] text-left text-[13px] transition-colors ${
@@ -538,10 +645,27 @@ function handleLogout() {
             :"bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-text)]"
         }`}
         onClick={() => {
+          // The library and the dashboard are open to everyone; the
+          // personal pages open the sign-in screen and continue there
+          // once the student is signed in.
+          if (isGuest && needsAccount) {
+            setPendingPage(page);
+            setAuthError("");
+            setAuthPrompt(true);
+
+            if (window.innerWidth < 768) {
+              setSidebarOpen(false);
+            }
+            return;
+          }
+
           setActivePage(page);
           // Re-entering through the sidebar is a fresh visit to the
-          // section, so drop any course picked from the dashboard chips.
+          // section, so drop any course picked from the dashboard chips
+          // and any query the quick search carried over.
           setBrowseCourse("");
+          setBrowseQuery("");
+          setUploadRequest(0);
 
           if (window.innerWidth < 768) {
               setSidebarOpen(false);
@@ -559,9 +683,11 @@ function handleLogout() {
   <div className="mt-auto">
     {isGuest ? (
       // Guests can read everything; only writing needs an account.
+      // Signing in lands on the dashboard, where their own data waits.
       <button
         type="button"
         onClick={() => {
+          setPendingPage("Dashboard");
           setAuthError("");
           setAuthPrompt(true);
         }}
@@ -636,8 +762,38 @@ function handleLogout() {
               <section className="welcome-section">
                 <div>
                   <p className="eyebrow">{todayLabel}</p>
-                  <h1>Dashboard</h1>
+                  <h1>Hi, {firstName}</h1>
                 </div>
+              </section>
+
+              {/* The library is the product, so the first thing on the
+                  page is a way into it: type, press Enter, see matches
+                  from every course. */}
+              <section className="hero-search-section">
+                <form
+                  className="hero-search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    setBrowseQuery(heroQuery.trim());
+                    setBrowseCourse("");
+                    setHeroQuery("");
+                    setActivePage("Browse courses");
+                  }}
+                >
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={18}
+                    strokeWidth={1.8}
+                  />
+                  <input
+                    type="search"
+                    value={heroQuery}
+                    onChange={(event) => setHeroQuery(event.target.value)}
+                    placeholder="Search notes, slides, past exams..."
+                    aria-label="Search the library"
+                  />
+                  <button type="submit">Search</button>
+                </form>
               </section>
 
               <section className="about-section">
@@ -649,47 +805,6 @@ function handleLogout() {
               </p>
                </section>
 
-              <section className="stats-grid">
-                <article className="stat-card">
-                  <span className="stat-icon purple-bg">
-                    <HugeiconsIcon icon={File01Icon} size={19} strokeWidth={1.8} />
-                  </span>
-                  <p>Study materials</p>
-                  <strong>{materials.length}</strong>
-                </article>
-
-                <article className="stat-card">
-                  <span className="stat-icon green-bg">
-                    <HugeiconsIcon
-                      icon={CheckmarkCircle01Icon}
-                      size={19}
-                      strokeWidth={1.8}
-                    />
-                  </span>
-                  <p>Tasks completed</p>
-                  <strong>{completedTasks}/{tasks.length}</strong>
-                </article>
-
-                <article
-                  className="stat-card stat-card-link"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setActivePage("Browse courses")}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setActivePage("Browse courses");
-                    }
-                  }}
-                >
-                  <span className="stat-icon orange-bg">
-                    <HugeiconsIcon icon={Compass01Icon} size={19} strokeWidth={1.8} />
-                  </span>
-                  <p>Courses to explore</p>
-                  <strong>{courses.length}</strong>
-                </article>
-              </section>
-
               {courses.length > 0 && (
                 <section className="course-jump">
                   <div className="section-heading">
@@ -698,7 +813,7 @@ function handleLogout() {
                     <button
                       type="button"
                       className="text-button"
-                      onClick={() => setActivePage("Browse courses")}
+                      onClick={() => goBrowse()}
                     >
                       All courses <span>→</span>
                     </button>
@@ -712,10 +827,7 @@ function handleLogout() {
                         className={`course-jump-card ${
                           course.materialCount > 0 ? "" : "is-empty"
                         }`}
-                        onClick={() => {
-                          setBrowseCourse(course.code);
-                          setActivePage("Browse courses");
-                        }}
+                        onClick={() => goBrowse(course.code)}
                       >
                         <span className="course-jump-code">{course.code}</span>
                         <span className="course-jump-name">{course.name}</span>
@@ -733,7 +845,7 @@ function handleLogout() {
                       <button
                         type="button"
                         className="course-jump-card is-more"
-                        onClick={() => setActivePage("Browse courses")}
+                        onClick={() => goBrowse()}
                       >
                         <span className="course-jump-code">
                           +{courses.length - 8}
@@ -753,52 +865,175 @@ function handleLogout() {
                   </div>
                   <button
                     className="text-button"
-                    onClick={() => setActivePage("Browse courses")}
+                    onClick={() => goBrowse()}
                   >
                     Browse all <span>→</span>
                   </button>
                 </div>
 
-                <ResourceLibrary
-                  materials={filteredMaterials.slice(0, 3)}
-                  totalCount={materials.length}
-                  search={search}
-                  setSearch={setSearch}
-                  activeCategory={activeCategory}
-                  setActiveCategory={setActiveCategory}
+                {recentMaterials.length === 0 ? (
+                  <div className="empty-state">
+                    <span>
+                      <HugeiconsIcon
+                        icon={Search01Icon}
+                        size={30}
+                        strokeWidth={1.6}
+                      />
+                    </span>
+                    <h3>No study materials yet</h3>
+                    <p>Materials shared by students will appear here.</p>
+                  </div>
+                ) : (
+                  <div className="resource-grid">
+                    {recentMaterials.map((material) => (
+                      <MaterialCard
+                        key={material._id}
+                        material={material}
+                        onPreview={setPreviewMaterial}
+                        onDownload={downloadMaterial}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <PreviewModal
+                  material={previewMaterial}
+                  onClose={() => setPreviewMaterial(null)}
                 />
               </section>
 
-              <section className="content-section tasks-section">
-                <div className="section-heading">
+              {/* An empty course is an open invitation: the student who
+                  has the slides sees exactly where they are missing. */}
+              {emptyCourses.length > 0 && (
+                <section className="content-section waiting-section">
+                  <div className="section-heading">
+                    <div>
+                      <h2>Waiting for materials</h2>
+                      <p className="section-sub">
+                        {emptyCourses.length === 1
+                          ? "1 course still has nothing shared."
+                          : `${emptyCourses.length} courses still have nothing shared.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="waiting-grid">
+                    {emptyCourses.slice(0, 4).map((course) => (
+                      <article key={course.code} className="waiting-card">
+                        <span className="course-jump-code">{course.code}</span>
+                        <span className="course-jump-name">{course.name}</span>
+                        <button
+                          type="button"
+                          className="share-button"
+                          onClick={() => shareCourse(course.code)}
+                        >
+                          Share something
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* A quiet answer to "am I actually studying?" — real
+                  minutes from this week's logged sessions. */}
+              {!isGuest && (
+                <section className="content-section week-section">
+                  <div className="section-heading">
+                    <div>
+                      <h2>Your week</h2>
+                    </div>
+                    <button
+                      className="text-button"
+                      onClick={() => setActivePage("Study Sessions")}
+                    >
+                      Study sessions <span>→</span>
+                    </button>
+                  </div>
+
+                  <div className="week-grid">
+                    <article className="week-card">
+                      <HugeiconsIcon
+                        icon={Clock01Icon}
+                        size={19}
+                        strokeWidth={1.8}
+                      />
+                      <strong>
+                        {Math.floor(weekMinutes / 60)}h {weekMinutes % 60}m
+                      </strong>
+                      <p>studied since Monday</p>
+                    </article>
+
+                    <article className="week-card">
+                      <HugeiconsIcon
+                        icon={File01Icon}
+                        size={19}
+                        strokeWidth={1.8}
+                      />
+                      <strong>{weekSessions.length}</strong>
+                      <p>
+                        session{weekSessions.length === 1 ? "" : "s"} logged
+                      </p>
+                    </article>
+                  </div>
+                </section>
+              )}
+
+              {/* The public half ends here for everyone; the personal
+                  half — tasks and study minutes — lives in an account,
+                  so a guest gets one door into it instead. */}
+              {isGuest ? (
+                <section className="content-section auth-card">
                   <div>
-                    <h2>Your study tasks</h2>
+                    <h2>Make it yours</h2>
+                    <p>
+                      Sign in to track your tasks and study sessions —
+                      the library stays open either way.
+                    </p>
                   </div>
                   <button
-                    className="text-button"
-                    onClick={() => setActivePage("My Tasks")}
+                    type="button"
+                    onClick={() => {
+                      setPendingPage("");
+                      setAuthError("");
+                      setAuthPrompt(true);
+                    }}
                   >
-                    All tasks <span>→</span>
+                    Sign in
                   </button>
-                </div>
+                </section>
+              ) : (
+                <section className="content-section tasks-section">
+                  <div className="section-heading">
+                    <div>
+                      <h2>Your study tasks</h2>
+                    </div>
+                    <button
+                      className="text-button"
+                      onClick={() => setActivePage("My Tasks")}
+                    >
+                      All tasks <span>→</span>
+                    </button>
+                  </div>
 
-                <TaskList
-                  tasks={tasks.slice(0, 3)}
-                  newTask={newTask}
-                  setNewTask={setNewTask}
-                  addTask={addTask}
-                  toggleTask={toggleTask}
-                  deleteTask={deleteTask}
-                  newDescription={newDescription}
-                 setNewDescription={setNewDescription}
-                 newDueDate={newDueDate}
-                 setNewDueDate={setNewDueDate}
-                 showTaskForm={showTaskForm}
-                 setShowTaskForm={setShowTaskForm}
-                 startEditTask={startEditTask}
-                 editingTaskId={editingTaskId}
-                />
-              </section>
+                  <TaskList
+                    tasks={tasks.slice(0, 3)}
+                    newTask={newTask}
+                    setNewTask={setNewTask}
+                    addTask={addTask}
+                    toggleTask={toggleTask}
+                    deleteTask={deleteTask}
+                    newDescription={newDescription}
+                   setNewDescription={setNewDescription}
+                   newDueDate={newDueDate}
+                   setNewDueDate={setNewDueDate}
+                   showTaskForm={showTaskForm}
+                   setShowTaskForm={setShowTaskForm}
+                   startEditTask={startEditTask}
+                   editingTaskId={editingTaskId}
+                  />
+                </section>
+              )}
             </>
           )}
 
@@ -806,8 +1041,13 @@ function handleLogout() {
             <BrowseCourses
               selectedCode={browseCourse}
               onSelect={setBrowseCourse}
+              initialQuery={browseQuery}
+              uploadRequest={uploadRequest}
               canUpload={!isGuest}
               onRequireAuth={() => {
+                // Signing in from inside the library keeps the student
+                // in the library, right where they clicked.
+                setPendingPage("");
                 setAuthError("");
                 setAuthPrompt(true);
               }}
@@ -845,98 +1085,6 @@ function handleLogout() {
           </footer>
         </div>
       </main>
-    </div>
-  );
-}
-
-function ResourceLibrary({
-  materials,
-  totalCount,
-  search,
-  setSearch,
-  activeCategory,
-  setActiveCategory,
-}) {
-  const categories = [
-    "All",
-    ...new Set(materials.map((material) => material.category)),
-  ];
-
-  return (
-    <div className="library">
-      <div className="library-toolbar">
-        <label className="search-box">
-          <span>
-            <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.8} />
-          </span>
-          <input
-            type="search"
-            placeholder="Search title, course, code..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-
-        <div className="category-filters">
-          {categories.map((category) => (
-            <button
-              key={category}
-              className={`filter-chip ${
-                activeCategory === category ? "selected" : ""
-              }`}
-              onClick={() => setActiveCategory(category)}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="resource-grid">
-        {materials.map((material) => (
-          <article className="resource-card" key={material._id}>
-            <div className="file-illustration">
-              <span className="file-type">{material.category}</span>
-              <HugeiconsIcon
-                icon={materialIcons[material.category] || File01Icon}
-                size={38}
-                strokeWidth={1.6}
-              />
-            </div>
-
-            <div className="resource-details">
-              <span className="course-code">{material.courseCode}</span>
-              <h3>{material.title}</h3>
-              <p>{material.course}</p>
-
-              <div className="resource-meta">
-                <span>By {material.uploader?.name || "Student"}</span>
-                <span>
-                  {new Date(material.createdAt).toLocaleDateString()}
-                </span>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {materials.length === 0 && (
-        <div className="empty-state">
-          <span>
-            <HugeiconsIcon icon={Search01Icon} size={30} strokeWidth={1.6} />
-          </span>
-          <h3>
-            {totalCount === 0
-              ? "No study materials yet"
-              : "No materials found"}
-          </h3>
-          <p>
-            {totalCount === 0
-              ? "Materials shared by students will appear here."
-              : "Try a different search term or file type."}
-          </p>
-        </div>
-      )}
     </div>
   );
 }

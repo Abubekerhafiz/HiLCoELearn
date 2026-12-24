@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 
-function Auth({ onSubmit, error, loading, onBack }) {
+function Auth({ onSubmit, error, loading, onBack, reason = "" }) {
   const [isSignUp, setIsSignUp] = useState(false);
 
   const [name, setName] = useState("");
@@ -37,9 +37,19 @@ function Auth({ onSubmit, error, loading, onBack }) {
         {/* Authentication Card */}
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-7 shadow-lg sm:p-9">
 
-          <h2 className="mb-7 text-2xl font-bold">
+          <h2
+            className={`text-2xl font-bold ${reason ? "mb-2" : "mb-7"}`}
+          >
             {isSignUp ? "Create your account" : "Welcome back"}
           </h2>
+
+          {/* Why this screen is up: a guest who clicked a personal page
+              should see what they are signing in for. */}
+          {reason && (
+            <p className="mb-6 text-sm text-[var(--color-text-secondary)]">
+              {reason}
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
 
